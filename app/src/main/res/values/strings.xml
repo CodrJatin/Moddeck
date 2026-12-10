@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Toolkit</string>
+    <string name="tile_developer_options">Developer options</string>
+    <string name="tile_wireless_debugging">Wireless debugging</string>
+</resources>
