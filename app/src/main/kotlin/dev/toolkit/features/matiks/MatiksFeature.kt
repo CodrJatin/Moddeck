@@ -1,6 +1,8 @@
 package dev.toolkit.features.matiks
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
 import dev.toolkit.R
 import dev.toolkit.core.Feature
 import dev.toolkit.core.requirements.AccessibilityServiceRequirement
@@ -22,6 +24,21 @@ object MatiksFeature : Feature() {
         ),
     )
     override val components = listOf<Class<*>>(MatiksAccessibilityService::class.java)
+
+    private const val PREF_AUTO_SOLVE = "auto_solve"
+    private fun solverPrefs(context: Context) = context.getSharedPreferences("matiks", Context.MODE_PRIVATE)
+
+    /** Show solutions as soon as they're found; otherwise only after Solve is tapped. */
+    fun isAutoSolve(context: Context) = solverPrefs(context).getBoolean(PREF_AUTO_SOLVE, true)
+
+    fun setAutoSolve(context: Context, on: Boolean) =
+        solverPrefs(context).edit { putBoolean(PREF_AUTO_SOLVE, on) }
+
+    /** Calls [onChange] whenever auto solve changes. Keep the returned listener referenced. */
+    fun onAutoSolveChanged(context: Context, onChange: (Boolean) -> Unit) =
+        SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == PREF_AUTO_SOLVE) onChange(prefs.getBoolean(PREF_AUTO_SOLVE, true))
+        }.also { solverPrefs(context).registerOnSharedPreferenceChangeListener(it) }
 
     override fun status(context: Context) =
         if (MatiksAccessibilityService.running) "Running · open Matiks to see the overlay" else "Not running"

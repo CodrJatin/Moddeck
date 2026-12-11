@@ -14,7 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,8 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -43,16 +44,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.toolkit.BuildConfig
 import dev.toolkit.FeatureRegistry
+import dev.toolkit.R
 import dev.toolkit.core.Feature
 import dev.toolkit.core.FeatureState
 import dev.toolkit.core.Requirement
+import dev.toolkit.features.edgepanel.EdgePanelFeature
+import dev.toolkit.features.edgepanel.EdgePanelService
 
+/**
+ * The home screen, in sections: Setup (permissions still needed), Features (turn each on
+ * or off), Quick Settings tiles, and the Edge panel.
+ */
 @Composable
 fun HomeScreen() {
     val context = LocalContext.current
@@ -64,11 +73,10 @@ fun HomeScreen() {
     }
 
     val features = FeatureRegistry.all
-    val pending = remember(refresh) {
-        features
-            .filter { FeatureState.isEnabled(context, it) }
-            .flatMap { it.missingRequirements(context) }
-            .distinct()
+    val enabled = remember(refresh) { features.filter { FeatureState.isEnabled(context, it) } }
+    val pending = remember(refresh) { enabled.flatMap { it.missingRequirements(context) }.distinct() }
+    val tiles = remember(refresh) {
+        enabled.flatMap { feature -> feature.tiles.map { feature to it } }
     }
 
     Scaffold { inner ->
@@ -80,27 +88,38 @@ fun HomeScreen() {
                 top = inner.calculateTopPadding() + 24.dp,
                 bottom = inner.calculateBottomPadding() + 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { Header() }
-            if (pending.isNotEmpty()) {
-                item { SectionLabel("Setup needed") }
-                items(pending, key = { "requirement:${it.id}" }) { requirement ->
-                    RequirementCard(requirement, onRecheck = { refresh++ })
+
+            setupSection(pending, onRecheck = { refresh++ })
+
+            item { SectionLabel("Features", "Turn tools on or off. Off ones disappear from the system.") }
+            item {
+                Group {
+                    features.forEachIndexed { i, feature ->
+                        if (i > 0) RowDivider()
+                        FeatureRow(feature, refresh, onChanged = { refresh++ })
+                    }
                 }
             }
-            item { SectionLabel("Tools") }
-            items(features, key = { "feature:${it.id}" }) { feature ->
-                FeatureCard(feature, refresh, onChanged = { refresh++ })
-            }
+
+            item { SectionLabel("Quick Settings tiles", "Switches for the pull-down shade.") }
+            item { Group { TilesContent(tiles) } }
+
+            item { SectionLabel("Edge panel", "Switches that slide out from the screen edge.") }
+            item { Group { EdgePanelContent(refresh) } }
+
             item { Footer() }
         }
     }
 }
 
+// ---- Layout pieces ----
+
 @Composable
 private fun Header() {
-    Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
         Text("Toolkit", style = MaterialTheme.typography.displaySmall)
         Text(
             "Small tools for this phone, in one app you control.",
@@ -111,26 +130,114 @@ private fun Header() {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        modifier = Modifier.padding(start = 4.dp, top = 12.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+private fun SectionLabel(title: String, subtitle: String? = null, badge: Int? = null) {
+    Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            if (badge != null) {
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .background(MaterialTheme.colorScheme.error, CircleShape)
+                        .padding(horizontal = 8.dp, vertical = 1.dp),
+                ) {
+                    Text(
+                        badge.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onError,
+                    )
+                }
+            }
+        }
+        if (subtitle != null) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** A rounded card holding a list of rows. */
+@Composable
+private fun Group(
+    container: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = container),
+    ) {
+        Column(Modifier.padding(vertical = 4.dp), content = content)
+    }
+}
+
+@Composable
+private fun RowDivider() =
+    HorizontalDivider(
+        Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
     )
+
+@Composable
+private fun RoundIcon(@DrawableRes icon: Int, active: Boolean, size: Int = 44) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(size.dp)
+            .background(if (active) colors.primaryContainer else colors.surfaceContainerHighest, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size((size * 0.5).dp),
+            tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        )
+    }
+}
+
+// ---- Setup ----
+
+private fun LazyListScope.setupSection(pending: List<Requirement>, onRecheck: () -> Unit) {
+    if (pending.isEmpty()) {
+        item {
+            Group {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RoundIcon(R.drawable.ic_check, active = true, size = 36)
+                    Spacer(Modifier.width(14.dp))
+                    Text("Everything's set up", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        return
+    }
+    item { SectionLabel("Setup needed", "Permissions the features you turned on still need.", badge = pending.size) }
+    pending.forEach { requirement ->
+        item(key = "requirement:${requirement.id}") { RequirementCard(requirement, onRecheck) }
+    }
 }
 
 @Composable
 private fun RequirementCard(requirement: Requirement, onRecheck: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ),
-    ) {
+    val colors = MaterialTheme.colorScheme
+    Group(container = colors.errorContainer.copy(alpha = 0.45f)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(requirement.title, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painterResource(R.drawable.ic_warning),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = colors.error,
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(requirement.title, style = MaterialTheme.typography.titleMedium)
+            }
             requirement.SetupContent(onChanged = onRecheck)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onRecheck) { Text("Check again") }
@@ -139,106 +246,143 @@ private fun RequirementCard(requirement: Requirement, onRecheck: () -> Unit) {
     }
 }
 
+// ---- Features ----
+
 @Composable
-private fun FeatureCard(feature: Feature, refresh: Int, onChanged: () -> Unit) {
+private fun FeatureRow(feature: Feature, refresh: Int, onChanged: () -> Unit) {
     val context = LocalContext.current
     val supported = feature.isSupported()
     val enabled = remember(refresh) { FeatureState.isEnabled(context, feature) }
     val missing = remember(refresh) { feature.missingRequirements(context) }
     val status = remember(refresh, enabled) { if (enabled) feature.status(context) else null }
+    val colors = MaterialTheme.colorScheme
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FeatureIcon(feature.icon, active = enabled)
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(feature.title, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        feature.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Switch(
-                    checked = enabled,
-                    enabled = supported,
-                    onCheckedChange = {
-                        FeatureState.setEnabled(context, feature, it)
-                        onChanged()
-                    },
-                )
-            }
-
-            if (!supported) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RoundIcon(feature.icon, active = enabled && missing.isEmpty())
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(feature.title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Needs Android ${androidVersionName(feature.minSdk)} or newer.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    feature.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                 )
-            }
-
-            if (enabled) {
-                if (missing.isNotEmpty()) {
+                val line = when {
+                    !supported -> "Needs Android ${androidVersionName(feature.minSdk)} or newer" to colors.error
+                    !enabled -> null
+                    missing.isNotEmpty() -> "Needs setup, see above" to colors.error
+                    status != null -> status to colors.primary
+                    else -> null
+                }
+                if (line != null) {
                     Text(
-                        "Waiting for setup above.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                } else if (status != null) {
-                    Text(
-                        status,
+                        line.first,
+                        modifier = Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = line.second,
                     )
                 }
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = enabled,
+                enabled = supported,
+                onCheckedChange = {
+                    FeatureState.setEnabled(context, feature, it)
+                    onChanged()
+                },
+            )
+        }
 
-                if (feature.hasSettings) {
-                    HorizontalDivider()
-                    feature.SettingsContent()
-                }
-
-                val settingsIntent = feature.systemSettingsIntent(context)
-                val canAddTiles = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    feature.tiles.isNotEmpty()
-                if (canAddTiles || settingsIntent != null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            feature.tiles.forEach { tile ->
-                                FilledTonalButton(onClick = { requestAddTile(context, tile, feature.icon) }) {
-                                    Text(if (feature.tiles.size > 1) "Add ${tileLabel(context, tile)}" else "Add tile")
-                                }
-                            }
+        if (enabled) {
+            if (feature.hasSettings) {
+                Column(Modifier.padding(start = 60.dp)) { feature.SettingsContent() }
+            }
+            val settingsIntent = feature.systemSettingsIntent(context)
+            if (settingsIntent != null) {
+                TextButton(
+                    onClick = {
+                        runCatching { context.startActivity(settingsIntent) }.onFailure {
+                            Toast.makeText(context, "Couldn't open system settings", Toast.LENGTH_SHORT).show()
                         }
-                        if (settingsIntent != null) {
-                            TextButton(onClick = {
-                                runCatching { context.startActivity(settingsIntent) }.onFailure {
-                                    Toast.makeText(context, "Couldn't open system settings", Toast.LENGTH_SHORT).show()
-                                }
-                            }) { Text("Open system settings") }
-                        }
-                    }
-                }
+                    },
+                    modifier = Modifier.padding(start = 48.dp),
+                ) { Text("Open system settings") }
             }
         }
     }
 }
 
+// ---- Tiles ----
+
 @Composable
-private fun FeatureIcon(@DrawableRes icon: Int, active: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .background(if (active) colors.primaryContainer else colors.surfaceVariant, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+private fun TilesContent(tiles: List<Pair<Feature, Class<out TileService>>>) {
+    val context = LocalContext.current
+    if (tiles.isEmpty()) {
+        Text(
+            "No tiles yet. Turn on a feature that has one, like Developer options.",
+            modifier = Modifier.padding(16.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        return
+    }
+    val canRequest = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    tiles.forEachIndexed { i, (feature, tile) ->
+        if (i > 0) RowDivider()
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RoundIcon(feature.icon, active = true, size = 40)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tileLabel(context, tile).toString(), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Long-press it to open its settings",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (canRequest) {
+                Spacer(Modifier.width(12.dp))
+                FilledTonalButton(onClick = { requestAddTile(context, tile, feature.icon) }) { Text("Add") }
+            }
+        }
+    }
+    if (!canRequest) {
+        Text(
+            "Add them from the Quick Settings edit screen (the pencil in the pull-down shade).",
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+// ---- Edge panel ----
+
+@Composable
+private fun EdgePanelContent(refresh: Int) {
+    val context = LocalContext.current
+    val enabled = remember(refresh) { FeatureState.isEnabled(context, EdgePanelFeature) }
+    val ready = remember(refresh) { EdgePanelFeature.missingRequirements(context).isEmpty() }
+    val running = remember(refresh) { EdgePanelService.running }
+    val colors = MaterialTheme.colorScheme
+
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        val (text, color) = when {
+            !enabled -> "Off. Turn on Edge panel under Features to use it." to colors.onSurfaceVariant
+            !ready -> "Finish its setup at the top first." to colors.error
+            running -> "Running. Tap the handle on the screen edge." to colors.primary
+            else -> "Starting…" to colors.onSurfaceVariant
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
+        if (enabled) {
+            Spacer(Modifier.size(8.dp))
+            EdgePanelFeature.PanelSettings()
+        }
     }
 }
 
@@ -248,11 +392,13 @@ private fun Footer() {
         "Toolkit has no internet permission. Nothing leaves this phone.\nVersion ${BuildConfig.VERSION_NAME}",
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp, start = 4.dp, end = 4.dp),
+            .padding(top = 24.dp, start = 4.dp, end = 4.dp),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
+// ---- Helpers ----
 
 private fun tileLabel(context: Context, tile: Class<out TileService>): CharSequence {
     val pm = context.packageManager

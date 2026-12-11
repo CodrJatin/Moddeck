@@ -17,10 +17,8 @@ class ReaderOverlay(
     private val onRescan: () -> Unit,
     private val onDump: () -> Unit,
 ) {
-    private val prefs = context.getSharedPreferences("matiks", Context.MODE_PRIVATE)
-
     /** Show solutions as soon as they're found; otherwise only after Solve is tapped. */
-    private var autoSolve = prefs.getBoolean("auto_solve", true)
+    private var autoSolve = MatiksFeature.isAutoSolve(context)
     /** Solve was tapped for this board: show its solution once there is one. */
     private var solveRequested = false
 
@@ -34,14 +32,18 @@ class ReaderOverlay(
             // Solve on a board already showing its answer reads it again, in case it was misread.
             if (layer.solution != null && !layer.revealed) reveal() else onRescan()
         },
-        onAutoSolve = { on ->
-            autoSolve = on
-            prefs.edit().putBoolean("auto_solve", on).apply()
-            if (on && layer.solution != null) reveal()
-            if (!on) { solveRequested = false; layer.revealed = false; layer.invalidate() }
-        },
+        onAutoSolve = { on -> MatiksFeature.setAutoSolve(context, on) },
         onDump = { onDump() },
     ).apply { setAutoSolve(autoSolve) }
+
+    // Auto solve can also be switched from the edge panel; follow it from either place.
+    private val autoSolveListener = MatiksFeature.onAutoSolveChanged(context) { on ->
+        if (on == autoSolve) return@onAutoSolveChanged
+        autoSolve = on
+        controls.setAutoSolve(on)
+        if (on && layer.solution != null) reveal()
+        if (!on) { solveRequested = false; layer.revealed = false; layer.invalidate() }
+    }
 
     private val layerParams = WindowManager.LayoutParams(
         WindowManager.LayoutParams.MATCH_PARENT,

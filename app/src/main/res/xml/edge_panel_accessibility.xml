@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The edge panel only needs to draw over other apps. It can't read window content, and
+    packageNames limits its events to Toolkit itself, so it sees nothing from other apps.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/edge_panel_service_description"
+    android:isAccessibilityTool="false"
+    android:notificationTimeout="1000"
+    android:packageNames="dev.toolkit" />

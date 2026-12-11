@@ -26,6 +26,34 @@ object SecureSettings {
 
     fun globalUri(key: String): Uri = Settings.Global.getUriFor(key)
 
+    fun getGlobalString(context: Context, key: String): String? =
+        Settings.Global.getString(context.contentResolver, key)
+
+    /** Returns false if the write was refused (usually: permission not granted). */
+    fun putGlobalString(context: Context, key: String, value: String): Boolean = try {
+        Settings.Global.putString(context.contentResolver, key, value)
+    } catch (e: SecurityException) {
+        Log.w("SecureSettings", "Not allowed to write $key", e)
+        false
+    }
+
+    fun getSystemInt(context: Context, key: String, default: Int): Int =
+        Settings.System.getInt(context.contentResolver, key, default)
+
+    /**
+     * Writes `Settings.System`. Normally that needs the "Modify system settings" permission,
+     * but Android lets apps holding WRITE_SECURE_SETTINGS write it too.
+     */
+    fun putSystemInt(context: Context, key: String, value: Int): Boolean = try {
+        Settings.System.putInt(context.contentResolver, key, value)
+    } catch (e: SecurityException) {
+        Log.w("SecureSettings", "Not allowed to write $key", e)
+        false
+    } catch (e: IllegalArgumentException) {
+        Log.w("SecureSettings", "Not allowed to write $key", e)
+        false
+    }
+
     fun getSecureString(context: Context, key: String): String? =
         Settings.Secure.getString(context.contentResolver, key)
 

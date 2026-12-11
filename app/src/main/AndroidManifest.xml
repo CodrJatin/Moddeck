@@ -8,7 +8,7 @@
         with the feature that needs it, and note which feature that is.
     -->
 
-    <!-- Developer options, Wireless debugging: change Settings.Global. Granted once over ADB. -->
+    <!-- Developer options, Wireless debugging, Edge panel: change system settings. Granted once over ADB. -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
@@ -86,6 +86,20 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/matiks_accessibility" />
+        </service>
+
+        <!-- ===== Feature: Edge panel ===== -->
+        <service
+            android:name=".features.edgepanel.EdgePanelService"
+            android:exported="false"
+            android:label="@string/edge_panel_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/edge_panel_accessibility" />
         </service>
 
     </application>

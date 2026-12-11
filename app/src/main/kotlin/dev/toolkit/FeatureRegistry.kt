@@ -2,6 +2,7 @@ package dev.toolkit
 
 import dev.toolkit.core.Feature
 import dev.toolkit.features.developeroptions.DeveloperOptionsFeature
+import dev.toolkit.features.edgepanel.EdgePanelFeature
 import dev.toolkit.features.matiks.MatiksFeature
 import dev.toolkit.features.wirelessdebugging.WirelessDebuggingFeature
 
@@ -11,6 +12,7 @@ object FeatureRegistry {
         DeveloperOptionsFeature,
         WirelessDebuggingFeature,
         MatiksFeature,
+        EdgePanelFeature,
     )
 
     fun forComponent(className: String): Feature? =
