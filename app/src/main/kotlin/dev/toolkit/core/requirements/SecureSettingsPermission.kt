@@ -30,7 +30,7 @@ object SecureSettingsPermission : Requirement() {
         "adb shell pm grant ${context.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}"
 
     @Composable
-    override fun SetupContent() {
+    override fun SetupContent(onChanged: () -> Unit) {
         val context = LocalContext.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(

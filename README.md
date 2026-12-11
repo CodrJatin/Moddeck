@@ -9,6 +9,23 @@ Current tools:
 |---|---|
 | **Developer options** | Quick Settings tile to show or hide Developer options. Optionally also turns off USB and wireless debugging (some banking apps check those too). |
 | **Wireless debugging** | Quick Settings tile to turn ADB over Wi-Fi on and off. While it's on, the tile shows the phone's address (`ip:port`). |
+| **Matiks solver** | Accessibility service limited to the Matiks app. Recognises a puzzle, screenshots its board, solves it and draws the answer as an overlay. Supports: Pipes, Tango, Wend, Flow, Queens, Sudoku, Zip, Patches, Flip (any grid size). |
+
+### Matiks solver
+
+Matiks draws its boards as images, so each puzzle reads its board from a screenshot. The
+screen structure is only used to tell which puzzle is open (its title) and where the board
+is. To add a puzzle, implement `MatiksPuzzle` under `features/matiks/puzzles/<name>/` and list
+it in `MatiksPuzzles.all`. Put a board screenshot in `app/src/test/resources/matiks/` and
+test the reader against it. The panel's **Dump** button saves the screen structure and a
+screenshot to `/sdcard/Android/data/dev.toolkit/files/matiks/` for studying a new puzzle.
+
+Wend reads its letters from the screen text rather than pixels, and checks words against a
+bundled English word list (`app/src/main/assets/wend/words.txt`, built from
+[SCOWL](http://wordlist.aspell.net/) by `tools/build_wend_words.py`; licence in
+`SCOWL-LICENSE.txt` next to it). Matiks' own word list isn't public. The solver only accepts
+a set of words that uses every tile, and if several do, it picks the one with the most
+common words.
 
 Ground rules the app keeps:
 

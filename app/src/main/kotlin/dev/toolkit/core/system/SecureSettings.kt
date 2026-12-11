@@ -25,4 +25,15 @@ object SecureSettings {
     }
 
     fun globalUri(key: String): Uri = Settings.Global.getUriFor(key)
+
+    fun getSecureString(context: Context, key: String): String? =
+        Settings.Secure.getString(context.contentResolver, key)
+
+    /** Returns false if the write was refused (usually: permission not granted). */
+    fun putSecureString(context: Context, key: String, value: String): Boolean = try {
+        Settings.Secure.putString(context.contentResolver, key, value)
+    } catch (e: SecurityException) {
+        Log.w("SecureSettings", "Not allowed to write $key", e)
+        false
+    }
 }

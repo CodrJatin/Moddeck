@@ -3,4 +3,6 @@
     <string name="app_name">Toolkit</string>
     <string name="tile_developer_options">Developer options</string>
     <string name="tile_wireless_debugging">Wireless debugging</string>
+    <string name="matiks_service_label">Toolkit: Matiks solver</string>
+    <string name="matiks_service_description">Reads the Matiks app\'s screen and draws Toolkit\'s overlay on top of it. It only receives events from Matiks.</string>
 </resources>

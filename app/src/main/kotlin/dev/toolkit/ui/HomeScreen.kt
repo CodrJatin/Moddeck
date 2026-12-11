@@ -131,7 +131,7 @@ private fun RequirementCard(requirement: Requirement, onRecheck: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(requirement.title, style = MaterialTheme.typography.titleMedium)
-            requirement.SetupContent()
+            requirement.SetupContent(onChanged = onRecheck)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onRecheck) { Text("Check again") }
             }

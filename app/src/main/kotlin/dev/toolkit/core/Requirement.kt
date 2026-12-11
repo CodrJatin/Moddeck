@@ -13,7 +13,10 @@ abstract class Requirement {
     abstract val title: String
     abstract fun isMet(context: Context): Boolean
 
-    /** Instructions and actions that let the user satisfy this requirement. */
+    /**
+     * Instructions and actions that let the user satisfy this requirement.
+     * Call [onChanged] after an action that may have met it, so the screen re-checks.
+     */
     @Composable
-    abstract fun SetupContent()
+    abstract fun SetupContent(onChanged: () -> Unit)
 }
