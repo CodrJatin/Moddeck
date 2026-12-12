@@ -26,6 +26,16 @@ abstract class Feature {
     abstract val description: String
     @get:DrawableRes abstract val icon: Int
 
+    /** Where the Tools screen lists it. */
+    open val category: Category = Category.System
+
+    enum class Category(val title: String) {
+        /** Switches for Android itself: settings, debugging, the edge panel. */
+        System("System"),
+        /** Tools that work on top of other apps. */
+        Helpers("Screen helpers"),
+    }
+
     /** Things the user has to set up once before the feature can work. */
     open val requirements: List<Requirement> = emptyList()
 
@@ -53,7 +63,7 @@ abstract class Feature {
     fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences("feature_$id", Context.MODE_PRIVATE)
 
-    /** Set to true and override [SettingsContent] to show options on the feature's card. */
+    /** Set to true and override [SettingsContent] to show options on the feature's page. */
     open val hasSettings: Boolean = false
 
     @Composable

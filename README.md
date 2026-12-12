@@ -10,6 +10,7 @@ Current tools:
 | **Developer options** | Quick Settings tile to show or hide Developer options. Optionally also turns off USB and wireless debugging (some banking apps check those too). |
 | **Wireless debugging** | Quick Settings tile to turn ADB over Wi-Fi on and off. While it's on, the tile shows the phone's address (`ip:port`). |
 | **Matiks solver** | Accessibility service limited to the Matiks app. Recognises a puzzle, screenshots its board, solves it and draws the answer as an overlay. Supports: Pipes, Tango, Wend, Flow, Queens, Sudoku, Zip, Patches, Flip (any grid size). |
+| **WhatsApp summaries** | Accessibility service limited to WhatsApp. In a chat, scroll to where you want to start and tap the **Summarize** pill: everything from there to the newest message is read, then summarised or questioned by a model that runs on the phone, with the pill showing progress and time left. The master prompt and per-chat instructions are editable. Messages are not stored. |
 
 ### Matiks solver
 
@@ -27,9 +28,70 @@ bundled English word list (`app/src/main/assets/wend/words.txt`, built from
 a set of words that uses every tile, and if several do, it picks the one with the most
 common words.
 
+### WhatsApp summaries
+
+WhatsApp has no API, so the reader works from the chat screen. Scroll the chat to where
+reading should start and tap the **Summarize** pill just below the chat's header: the reader
+takes the first message on screen, scrolls the list forward and reads again until it reaches
+the bottom, merging the overlapping screens. A card then says what was read ("36 messages
+from 5 people") and offers **Summarize**, **⋮** (summarise just this once with another mode:
+Gemini at full, light or no reasoning, or the phone's model) and **Ask** (a question about
+the messages). After an answer, **⋮** takes the place of Redo. The header has icons for the
+chat's instructions and **Clear**, which drops what was read so another part of the chat can
+be summed up, and the arrow in the corner minimizes the card. While the model works the pill
+shows the stage and the time left, so the card can be minimized and WhatsApp used meanwhile;
+tap the pill to bring the card back. The card stays with its chat and steps aside elsewhere.
+
+The pill, card, dialogs and messages take their colours from the chat theme set in WhatsApp:
+the service takes a screenshot when a chat opens and reads the colours of the toolbar, a
+bubble from each side and the mic button. Only the colours are kept.
+
+Each row's view id says what it is (`conversation_row_text`, `conversation_row_image`…).
+Inside a row, `name_in_group_tv` is the sender, `message_text` the text, `date` the time,
+and a `status` tick marks your own messages. A reply holds the quoted message: `quoted_title`
+is its sender and `quoted_text` its text. The first message of a day carries the day in
+`conversation_row_date_divider`, and `date_divider_header` floats the top message's day.
+The reader taps **Read more** on long messages to get their whole text, and for a reply whose
+quote is cut short and whose original wasn't read, it taps the quote, reads the original and
+scrolls back down (WhatsApp's down arrow goes to the newest message, not back to the reply).
+
+The model gets one numbered line per message, with day lines and replies linked to the
+message they answer:
+
+```
+[Today]
+1. 1:28 pm Kabir EE: 2 tickets for the 7 pm show back row please
+2. 1:49 pm Neha EE (reply to 1): Yes
+3. 1:52 pm Arjun (reply to Priya: "Lab practical moved to Monday"): what time?
+```
+
+then any instructions for the chat, then the master prompt or the question. The master prompt
+is editable in the WhatsApp section, a chat's instructions from the card. Chats longer than
+the 8k-token context are done in parts.
+
+The model is [Gemma 4 E2B](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm),
+run on the phone through [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM). You download
+`gemma-4-E2B-it.litertlm` (2.6 GB, Apache 2.0) with the browser and pick it with **Choose model file** in the WhatsApp section; the app copies it into
+its own folder and deletes older models. The model loads on first use (about 10 s on a Galaxy
+A16), is freed after 3 idle minutes and needs about 1.7 GB of memory while loaded. Writing
+runs at about 18 characters a second on the A16; the time left is estimated from the phone's
+own past runs (load time, reading and writing speed, and how long answers turn out).
+LiteRT-LM's dependencies ask for foreground-service, wake-lock and boot permissions to
+download models through Play; the manifest removes those, along with the Play components.
+
+Instead of the phone's model, the WhatsApp section can use **Gemini** through the Gemini API,
+with your own key from [AI Studio](https://aistudio.google.com/apikey). **Check key** lists the
+models the key can use and picks the newest Pro one; you can choose another. Gemini gets the
+whole chat in one request (no parts) and writes much better summaries, much faster, but the
+messages read are sent to Google. On the free tier Google may use them to improve its models.
+
+In debug builds, `adb shell setprop debug.toolkit.whatsapp_dump N` (a new N each time) saves the screen structure to
+`/sdcard/Android/data/dev.toolkit/files/whatsapp/`.
+
 Ground rules the app keeps:
 
-- **No internet permission.** Nothing in the app can send data off the phone.
+- **Nothing leaves the phone unless you ask.** The only network use is WhatsApp summaries with
+  Gemini, which is off until you choose it and add a key.
 - **Each permission belongs to a feature**, with a comment in `AndroidManifest.xml` saying which one.
 - **No backups or device transfers** of app data (`res/xml/data_extraction_rules.xml`).
 - **Tiles ask you to unlock first** when you use them from the lock screen.

@@ -7,4 +7,6 @@
     <string name="edge_panel_service_label">Toolkit: Edge panel</string>
     <string name="edge_panel_service_description">Draws Toolkit\'s edge panel over other apps. It can\'t see what\'s on screen and receives no events from other apps.</string>
     <string name="matiks_service_description">Reads the Matiks app\'s screen and draws Toolkit\'s overlay on top of it. It only receives events from Matiks.</string>
+    <string name="whatsapp_service_label">Toolkit: WhatsApp summaries</string>
+    <string name="whatsapp_service_description">Reads the open WhatsApp chat from the screen down when you tap Summarize. It only receives events from WhatsApp and stores nothing.</string>
 </resources>

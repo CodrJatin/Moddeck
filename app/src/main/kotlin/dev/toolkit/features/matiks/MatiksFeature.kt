@@ -14,6 +14,7 @@ object MatiksFeature : Feature() {
     override val title = "Matiks solver"
     override val description =
         "Shows puzzle solutions as an overlay on top of Matiks. Supports: Pipes, Tango, Wend, Flow, Queens, Sudoku, Zip, Patches, Flip."
+    override val category = Category.Helpers
     override val icon = R.drawable.ic_feature_matiks
     override val requirements = listOf(
         AccessibilityServiceRequirement(

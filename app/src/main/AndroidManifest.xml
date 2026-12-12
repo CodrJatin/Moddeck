@@ -3,10 +3,15 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        Permissions are kept to the minimum on purpose. There is no INTERNET permission:
-        nothing in this app can send data off the phone. Add a permission only together
+        Permissions are kept to the minimum on purpose. Add a permission only together
         with the feature that needs it, and note which feature that is.
     -->
+
+    <!--
+        WhatsApp summaries, only when Gemini is chosen to write them: sends the chat to the
+        Gemini API. Nothing else in the app uses the network.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Developer options, Wireless debugging, Edge panel: change system settings. Granted once over ADB. -->
     <uses-permission
@@ -14,6 +19,16 @@
         tools:ignore="ProtectedPermissions" />
     <!-- Wireless debugging: check for Wi-Fi and read its IP address. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!--
+        WhatsApp unread reader: LiteRT-LM's dependencies ask for these to download models
+        through Play (AI packs) and run NPU drivers. The app loads a local model file on the
+        CPU, so they're removed, along with the Play components that would use them.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 
     <application
         android:name=".ToolkitApp"
@@ -100,6 +115,32 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/edge_panel_accessibility" />
+        </service>
+
+        <!-- ===== Feature: WhatsApp unread reader ===== -->
+        <!-- Play model downloads from LiteRT-LM's dependencies; unused (see the permissions above). -->
+        <service android:name="com.google.android.play.core.assetpacks.AssetPackExtractionService" tools:node="remove" />
+        <service android:name="com.google.android.play.core.assetpacks.ExtractionForegroundService" tools:node="remove" />
+        <receiver android:name="com.google.android.play.core.assetpacks.SessionStateBroadcastReceiver" tools:node="remove" />
+        <activity android:name="com.google.android.play.core.common.PlayCoreDialogWrapperActivity" tools:node="remove" />
+        <activity
+            android:name=".features.whatsapp.ChatInputActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Toolkit.Dialog"
+            android:windowSoftInputMode="adjustResize" />
+        <service
+            android:name=".features.whatsapp.WhatsAppReaderService"
+            android:exported="false"
+            android:label="@string/whatsapp_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/whatsapp_accessibility" />
         </service>
 
     </application>
