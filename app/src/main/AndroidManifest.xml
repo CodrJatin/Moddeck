@@ -9,11 +9,22 @@
 
     <!--
         WhatsApp summaries, only when Gemini is chosen to write them: sends the chat to the
-        Gemini API. Nothing else in the app uses the network.
+        Gemini API. Permission setup also needs it, but only to reach this phone's own
+        Wireless debugging (127.0.0.1, found by mDNS on the local Wi-Fi); nothing goes to the internet.
+        Nothing else in the app uses the network.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Developer options, Wireless debugging, Edge panel: change system settings. Granted once over ADB. -->
+    <!--
+        Permission setup on the phone: shows the notification you type the Wi-Fi pairing code
+        into, since the pairing dialog in Settings has to stay open. Asked for only then.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+        Developer options, Wireless debugging, Edge panel: change system settings. Granted once
+        over ADB, either from a computer or by Moddeck itself through Wireless debugging.
+    -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
@@ -59,6 +70,11 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
         </activity>
+
+        <!-- Permission setup on the phone: receives the pairing code typed into the notification. -->
+        <receiver
+            android:name=".core.adb.PairingCodeReceiver"
+            android:exported="false" />
 
         <!-- ===== Feature: Private DNS ===== -->
         <service

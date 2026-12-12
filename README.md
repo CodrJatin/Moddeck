@@ -115,16 +115,41 @@ installs as-is. Use `assembleDebug` for a debuggable build.
 
 ### One-time permission grant
 
-Developer options, Wireless debugging, Private DNS and the edge panel change system settings, which needs `WRITE_SECURE_SETTINGS`. Android
-only lets you grant it over ADB. You grant it once; it stays through reboots and app
-updates, and uninstalling the app removes it.
+Developer options, Wireless debugging, Private DNS and the edge panel change system settings,
+which needs `WRITE_SECURE_SETTINGS`. Android only lets you grant it over ADB. You grant it
+once; it stays through reboots and app updates, and uninstalling the app removes it.
+
+**On the phone, no computer (Android 11+).** Open a tool that needs the permission and tap
+**Set up on this phone**. Moddeck pairs with the phone's own Wireless debugging and runs the
+grant over a local ADB connection:
+
+1. Connect to Wi-Fi (Wireless debugging needs it; Moddeck sends nothing to the internet)
+   and allow Moddeck's notification.
+2. In Developer options, turn on **Wireless debugging**, tap it, then **Pair device with
+   pairing code**. Keep that dialog open.
+3. Pull down the notifications, tap **Enter code** on Moddeck's notification and type the
+   6-digit code.
+
+Moddeck finds the pairing and connect ports over mDNS (only services at this phone's own
+addresses), pairs, connects to `127.0.0.1`, runs `pm grant` and checks the result. The ADB key
+it uses exists only in memory for that attempt and is destroyed afterwards. If Wireless
+debugging was off when you started, Moddeck turns it off again. The phone keeps "Moddeck" in
+its list of paired devices; you can forget it there.
+
+**From a computer.** Still offered under **Use a computer instead**:
 
 ```powershell
 adb shell pm grant dev.toolkit android.permission.WRITE_SECURE_SETTINGS
 ```
 
 On Xiaomi, Redmi and POCO phones, first turn on **USB debugging (Security settings)** in
-Developer options, or the grant fails.
+Developer options, or the grant fails (either way).
+
+The on-phone grant uses [libadb-android](https://github.com/MuntashirAkon/libadb-android)
+(used under Apache-2.0; it is dual GPL-3.0-or-later / Apache-2.0), its Spake2 library
+(LGPL-3.0, shipped as its own unmodified native library), BouncyCastle (MIT) and
+[Conscrypt](https://github.com/google/conscrypt) (Apache-2.0) for the TLS 1.3 that pairing
+needs.
 
 ### Adding the tiles
 
@@ -142,6 +167,7 @@ app/src/main/kotlin/dev/toolkit/
 │   ├── Feature.kt             ← what a tool is
 │   ├── Requirement.kt         ← a one-time setup step (e.g. a permission)
 │   ├── FeatureState.kt        ← on/off per tool; enables/disables its components
+│   ├── adb/                   ← grants WRITE_SECURE_SETTINGS over the phone's own ADB
 │   ├── requirements/          ← reusable requirements (SecureSettingsPermission)
 │   ├── system/                ← helpers: Settings.Global, Wi-Fi IP, system props
 │   ├── tile/                  ← ToggleTileService base, long-press handler

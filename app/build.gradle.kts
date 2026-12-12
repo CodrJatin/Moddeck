@@ -52,6 +52,12 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     // WhatsApp unread reader: runs the summary model on the phone.
     implementation(libs.litertlm.android)
+    // Permission setup: pairs with the phone's own Wireless debugging and grants
+    // WRITE_SECURE_SETTINGS over ADB. Conscrypt brings the TLS 1.3 that pairing needs.
+    implementation(libs.libadb.android)
+    implementation(libs.conscrypt.android)
+    // Already pulled in by libadb; listed so Moddeck can build ADB's certificate with it.
+    implementation(libs.bouncycastle.bcprov)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
 }

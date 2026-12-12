@@ -194,6 +194,9 @@ The tokens and components live in code; use them rather than raw Material compon
 | Buttons | Primary (white), secondary (outline `control`), text (accentText), destructive (red outline). |
 | Banner | Warning or error only. Icon, one line title, one line detail, one action. |
 | Setup steps | Numbered, vertical line between steps, progress bar in accent, done = accent check. |
+| Setup method | When a step can be done more than one way, the easiest is the primary button and the rest hide behind one text button ("Use a computer instead"). |
+| Sub-steps | Inside an open setup step, instructions done elsewhere are a short numbered list: `textMuted` number, `body` text. One secondary button opens the right system screen; *Stop* is a text button. |
+| Notification | Only to take input or show progress while the user is in another app (e.g. a pairing code typed over Settings). One channel per purpose, named for it ("Setup"). Title says what to do, text says where; inline reply for input; it turns into the result when done. Feature icon, monochrome. |
 | Download | See below. |
 | Toast | White pill with a black label, 2.4 s, one line. |
 | Sheet | For choices with more than 4 options or a short form. Grabber, title, options. |
