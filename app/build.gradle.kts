@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -20,14 +22,29 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
+    // The release key lives in signing/ at the repo root, which git ignores: the repo is public,
+    // and whoever has the key can ship updates to everyone's phones. Every release must be signed
+    // with this same key, or Android refuses to install it over the old one. Back the folder up.
+    val signingProps = rootProject.file("signing/keystore.properties")
+    signingConfigs {
+        if (signingProps.exists()) {
+            val p = Properties().apply { signingProps.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = rootProject.file("signing/" + p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Personal sideloaded app: sign release with the local debug key so it installs as-is.
-            // Swap in your own keystore if you ever want to distribute it.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the release key (a fresh clone), fall back to the debug key so it still builds.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

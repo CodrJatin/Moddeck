@@ -6,3 +6,6 @@ build/
 *.iml
 .DS_Store
 captures/
+
+# Release signing key and its passwords: never commit (the repo is public). Back them up elsewhere.
+/signing/

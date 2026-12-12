@@ -110,8 +110,22 @@ Needs Android 11 or newer.
 adb install -r app\build\outputs\apk\release\app-release.apk
 ```
 
-The release build is minified (about 2 MB) and signed with your local debug key, so it
-installs as-is. Use `assembleDebug` for a debuggable build.
+The release build is minified (about 30 MB, most of it the on-device model's runtime and the pairing library). Use
+`assembleDebug` for a debuggable build.
+
+### Signing and updates
+
+Release builds are signed with the key in `signing/` at the repo root (`moddeck-release.jks`
+and `keystore.properties` with its passwords). Git ignores that folder on purpose: the repo
+is public, and anyone with the key could sign an "update" that installs over Moddeck on
+everyone's phones. Keep a backup of the folder somewhere safe, off this PC. Android only
+installs an update signed with the same key as the installed app, so if the key is lost,
+everyone has to uninstall (losing their settings and the permission grant) to get the next
+version. Without the folder (a fresh clone), release builds fall back to the debug key.
+
+For each release, raise `versionCode` (and `versionName`) in `app/build.gradle.kts`. Installing
+the new APK over the old one keeps the app's settings and the `WRITE_SECURE_SETTINGS` grant.
+The app doesn't update itself.
 
 ### One-time permission grant
 
