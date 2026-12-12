@@ -49,7 +49,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Long-pressing any Toolkit tile lands here. -->
+        <!-- Long-pressing any Moddeck tile lands here. -->
         <activity
             android:name=".core.tile.TilePreferencesActivity"
             android:excludeFromRecents="true"

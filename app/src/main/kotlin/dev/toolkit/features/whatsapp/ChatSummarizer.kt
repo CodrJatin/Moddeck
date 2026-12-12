@@ -63,7 +63,7 @@ class ChatSummarizer(private val context: Context) {
     /** What does a job: the phone's model, or Gemini at some reasoning level. */
     data class Mode(val engine: SummarySettings.Engine, val reasoning: SummarySettings.Reasoning) {
         companion object {
-            /** The one chosen in Toolkit's settings. */
+            /** The one chosen in Moddeck's settings. */
             fun default(context: Context) = Mode(SummarySettings.engine(context), SummarySettings.geminiReasoning(context))
         }
     }
@@ -118,9 +118,10 @@ class ChatSummarizer(private val context: Context) {
                 return@execute
             }
             try {
+                ModelDownload.settle(context)
                 val file = modelFile(context)
                 if (file == null) {
-                    main.post { if (live()) listener.onError("No model yet. Choose one in Toolkit's WhatsApp section.") }
+                    main.post { if (live()) listener.onError("No model yet. Download it on Moddeck's WhatsApp summaries page.") }
                     return@execute
                 }
                 val chatText = ChatText.forModel(messages)
@@ -222,7 +223,7 @@ class ChatSummarizer(private val context: Context) {
     ) {
         val key = SummarySettings.geminiKey(context)
         if (key == null) {
-            main.post { if (live()) listener.onError("No Gemini API key yet. Add one in Toolkit's WhatsApp summaries page.") }
+            main.post { if (live()) listener.onError("No Gemini API key yet. Add one in Moddeck's WhatsApp summaries page.") }
             return
         }
         val client = GeminiClient(key)

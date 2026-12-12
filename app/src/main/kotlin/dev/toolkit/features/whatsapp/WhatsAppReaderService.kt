@@ -310,7 +310,7 @@ class WhatsAppReaderService : AccessibilityService() {
 
     /**
      * The ways a summary can be made just this once: Gemini at each reasoning level (with a
-     * key), and the phone's model (with a model file). The default from Toolkit is ticked.
+     * key), and the phone's model (with a model file). The default from Moddeck is ticked.
      */
     private fun modeMenu(): List<ChatOverlay.MenuItem> {
         val default = ChatSummarizer.Mode.default(this)

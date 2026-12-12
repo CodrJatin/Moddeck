@@ -1,5 +1,6 @@
 package dev.toolkit.features.matiks
 
+import dev.toolkit.ui.theme.ToolHue
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -16,6 +17,7 @@ object MatiksFeature : Feature() {
         "Shows puzzle solutions as an overlay on top of Matiks. Supports: Pipes, Tango, Wend, Flow, Queens, Sudoku, Zip, Patches, Flip."
     override val category = Category.Helpers
     override val icon = R.drawable.ic_feature_matiks
+    override val hue = ToolHue.Pink
     override val requirements = listOf(
         AccessibilityServiceRequirement(
             service = MatiksAccessibilityService::class.java,

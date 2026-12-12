@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import dev.toolkit.ui.theme.ToolHue
 import android.service.quicksettings.TileService
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
@@ -26,11 +27,17 @@ abstract class Feature {
     abstract val description: String
     @get:DrawableRes abstract val icon: Int
 
+    /** The tool's colour, shown on its icon while it's on. New tools take the next free hue (DESIGN.md). */
+    abstract val hue: ToolHue
+
+    /** Whether the Tools tab lists it. The edge panel lives in Quick access instead. */
+    open val listedInTools: Boolean = true
+
     /** Where the Tools screen lists it. */
     open val category: Category = Category.System
 
     enum class Category(val title: String) {
-        /** Switches for Android itself: settings, debugging, the edge panel. */
+        /** Switches for Android itself: settings, debugging, the network. */
         System("System"),
         /** Tools that work on top of other apps. */
         Helpers("Screen helpers"),
@@ -65,6 +72,9 @@ abstract class Feature {
 
     /** Set to true and override [SettingsContent] to show options on the feature's page. */
     open val hasSettings: Boolean = false
+
+    /** Set to true when [SettingsContent] draws its own cards; otherwise the page puts it in one. */
+    open val settingsInOwnCards: Boolean = false
 
     @Composable
     open fun SettingsContent() {}

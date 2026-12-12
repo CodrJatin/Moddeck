@@ -20,7 +20,7 @@ data class DnsProvider(
 
 /**
  * Private DNS (Settings > Connections > More connection settings > Private DNS) and the
- * providers Toolkit offers for it.
+ * providers Moddeck offers for it.
  */
 object PrivateDns {
     // Hidden Settings.Global keys (Android 9+).
@@ -130,10 +130,10 @@ object PrivateDns {
     fun next(context: Context): String? {
         val quick = quickHosts(context)
         val list = providers(context).filter { it.host in quick }
-        if (list.isEmpty()) return "Pick servers to switch between in Toolkit"
+        if (list.isEmpty()) return "Pick servers to switch between in Moddeck"
         val current = list.indexOfFirst { it.matches(hostname(context)) }
         val target = list[(current + 1) % list.size]
-        if (list.size == 1 && current == 0 && isOn(context)) return "Pick more servers to switch between in Toolkit"
+        if (list.size == 1 && current == 0 && isOn(context)) return "Pick more servers to switch between in Moddeck"
         return use(context, target.host)
     }
 

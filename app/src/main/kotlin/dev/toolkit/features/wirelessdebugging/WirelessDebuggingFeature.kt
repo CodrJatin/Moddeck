@@ -1,5 +1,6 @@
 package dev.toolkit.features.wirelessdebugging
 
+import dev.toolkit.ui.theme.ToolHue
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -20,6 +21,7 @@ object WirelessDebuggingFeature : Feature() {
         "A Quick Settings tile that turns ADB over Wi-Fi on and off, " +
             "and shows the address to connect to."
     override val icon = R.drawable.ic_tile_wireless_debugging
+    override val hue = ToolHue.Cyan
     override val minSdk = Build.VERSION_CODES.R
     override val requirements = listOf(SecureSettingsPermission)
     override val tiles = listOf(WirelessDebuggingTileService::class.java)

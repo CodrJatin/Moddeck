@@ -9,105 +9,295 @@ import android.provider.OpenableColumns
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.RadioButton
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import dev.toolkit.R
+import dev.toolkit.core.Requirement
+import dev.toolkit.ui.Banner
+import dev.toolkit.ui.ButtonKind
+import dev.toolkit.ui.FieldLabel
+import dev.toolkit.ui.FieldShape
+import dev.toolkit.ui.Group
+import dev.toolkit.ui.GroupDivider
+import dev.toolkit.ui.Hint
+import dev.toolkit.ui.ListRow
+import dev.toolkit.ui.ModButton
+import dev.toolkit.ui.OptionCard
+import dev.toolkit.ui.Pill
+import dev.toolkit.ui.ProgressBar
+import dev.toolkit.ui.RadioRow
+import dev.toolkit.ui.SectionLabel
+import dev.toolkit.ui.SwitchRow
+import dev.toolkit.ui.Tone
+import dev.toolkit.ui.crossFade
+import dev.toolkit.ui.fadeSpec
+import dev.toolkit.ui.fieldColors
+import dev.toolkit.ui.rememberHaptics
+import dev.toolkit.ui.theme.Moddeck
+import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.concurrent.thread
 
-/** Where the recommended model is published (Apache 2.0, no sign-in needed). */
-private const val MODEL_PAGE = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm"
-private const val MODEL_FILE = "gemma-4-E2B-it.litertlm"
+/**
+ * The setup step that gives summaries something to write them: the model on the phone, or a
+ * Gemini key. Its content is the engine choice with the model download or the key.
+ */
+object SummaryEngineRequirement : Requirement() {
+    override val id = "summary_engine"
+    override val title = "Get the model, or add a Gemini key"
+
+    override fun isMet(context: Context): Boolean = when (SummarySettings.engine(context)) {
+        SummarySettings.Engine.Gemini -> SummarySettings.geminiKey(context) != null
+        SummarySettings.Engine.OnDevice -> {
+            ModelDownload.settle(context)
+            ChatSummarizer.modelFile(context) != null
+        }
+    }
+
+    @Composable
+    override fun SetupContent(onChanged: () -> Unit) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { EngineAndSource(inCard = false, onChanged = onChanged) }
+    }
+}
 
 /**
- * The WhatsApp section's options: what writes the summaries (the model on the phone, with its
- * file, or Gemini, with its key and model), the master prompt and per-chat instructions.
+ * The WhatsApp page's settings: what writes the summaries (with the model or the key), the
+ * master prompt and per-chat instructions. While the setup step is open the engine part lives
+ * there instead.
  */
 @Composable
 fun WhatsAppSettings() {
     val context = LocalContext.current
-    var engine by remember { mutableStateOf(SummarySettings.engine(context)) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Label("Summaries are written by")
-        EngineOption(
-            title = "This phone",
-            subtitle = "Gemma, on the phone. Private and offline, slower and simpler.",
-            selected = engine == SummarySettings.Engine.OnDevice,
-        ) { engine = SummarySettings.Engine.OnDevice; SummarySettings.setEngine(context, engine) }
-        EngineOption(
-            title = "Gemini",
-            subtitle = "Google's model, over the internet. Faster and much better, but the chat is sent to Google.",
-            selected = engine == SummarySettings.Engine.Gemini,
-        ) { engine = SummarySettings.Engine.Gemini; SummarySettings.setEngine(context, engine) }
-        HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        if (engine == SummarySettings.Engine.Gemini) GeminiSection() else ModelSection()
-        HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        MasterPromptSection()
-        HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        ChatInstructionsSection()
+    var version by remember { mutableIntStateOf(0) }
+    val ready = remember(version) { SummaryEngineRequirement.isMet(context) }
+    Column {
+        if (ready) {
+            EngineAndSource(inCard = true, onChanged = { version++ })
+            Spacer(Modifier.padding(top = 4.dp))
+        }
+        SectionLabel("Prompts")
+        Group { Column(Modifier.padding(16.dp)) { MasterPromptSection() } }
+        SectionLabel("Chat instructions")
+        Group { Column(Modifier.padding(vertical = 4.dp)) { ChatInstructionsSection() } }
     }
 }
 
 @Composable
-private fun Label(text: String) = Text(
-    text,
-    style = MaterialTheme.typography.labelLarge,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
-
-@Composable
-private fun Hint(text: String) = Text(
-    text,
-    style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
-
-@Composable
-private fun EngineOption(title: String, subtitle: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Hint(subtitle)
+private fun EngineAndSource(inCard: Boolean, onChanged: () -> Unit) {
+    val context = LocalContext.current
+    var engine by remember { mutableStateOf(SummarySettings.engine(context)) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel("Summaries are written by")
+        OptionCard(
+            title = "This phone",
+            subtitle = "Gemma, on the phone. Private and offline, slower and simpler.",
+            selected = engine == SummarySettings.Engine.OnDevice,
+            badge = "Private",
+            onClick = { engine = SummarySettings.Engine.OnDevice; SummarySettings.setEngine(context, engine); onChanged() },
+        )
+        OptionCard(
+            title = "Gemini",
+            subtitle = "Google's model, over the internet. Faster and much better, but the chat is sent to Google.",
+            selected = engine == SummarySettings.Engine.Gemini,
+            onClick = { engine = SummarySettings.Engine.Gemini; SummarySettings.setEngine(context, engine); onChanged() },
+        )
+    }
+    if (inCard) SectionLabel(if (engine == SummarySettings.Engine.Gemini) "Gemini" else "Model")
+    else Spacer(Modifier.padding(top = 6.dp))
+    AnimatedContent(engine, transitionSpec = crossFade(200, 120), label = "engine") { e ->
+        if (e == SummarySettings.Engine.Gemini) {
+            if (inCard) Group { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { GeminiSection(onChanged) } }
+            else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { GeminiSection(onChanged) }
+        } else {
+            ModelCard(onChanged)
         }
     }
 }
 
+/**
+ * The model, following DESIGN.md's download pattern: what it is and its size, then progress
+ * with speed and time left, then Ready. A file already on the phone can be used instead.
+ */
 @Composable
-private fun GeminiSection() {
+fun ModelCard(onChanged: () -> Unit) {
+    val context = LocalContext.current
+    val c = Moddeck.colors
+    val haptics = rememberHaptics()
+    var state by remember { mutableStateOf(ModelDownload.state(context)) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var wifiOnly by remember { mutableStateOf(ModelDownload.wifiOnly(context)) }
+    var copying by remember { mutableStateOf<Float?>(null) }
+    // Speed, from the last two readings.
+    var lastBytes by remember { mutableLongStateOf(-1L) }
+    var lastAt by remember { mutableLongStateOf(0L) }
+    var speed by remember { mutableDoubleStateOf(0.0) }
+
+    val running = state is ModelDownload.State.Running
+    LaunchedEffect(running) {
+        while (running) {
+            delay(1_000)
+            val next = ModelDownload.state(context)
+            if (next is ModelDownload.State.Running) {
+                val now = System.currentTimeMillis()
+                if (lastBytes >= 0 && next.done > lastBytes) {
+                    val instant = (next.done - lastBytes) * 1000.0 / (now - lastAt).coerceAtLeast(1)
+                    speed = if (speed == 0.0) instant else speed * 0.7 + instant * 0.3
+                }
+                if (next.waiting != null) speed = 0.0
+                lastBytes = next.done; lastAt = now
+            }
+            if (next !is ModelDownload.State.Running) {
+                if (next is ModelDownload.State.Ready) haptics.confirm() else haptics.reject()
+                state = next
+                onChanged()
+                break
+            }
+            state = next
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        error = null
+        copying = 0f
+        ModelImport.copy(context, uri,
+            onProgress = { copying = it },
+            onDone = { e ->
+                copying = null
+                error = e
+                state = ModelDownload.state(context)
+                onChanged()
+            },
+        )
+    }
+
+    Group {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    val file = (state as? ModelDownload.State.Ready)?.file
+                    Text(
+                        if (file == null || file.name == ModelDownload.FILE) ModelDownload.NAME else file.name,
+                        style = Moddeck.type.heading, color = c.text,
+                    )
+                    Text(
+                        if (file != null) Formatter.formatShortFileSize(context, file.length()) + " · on this phone"
+                        else "${ModelDownload.gb(ModelDownload.SIZE)} · ${ModelDownload.SOURCE}",
+                        style = Moddeck.type.mono, color = c.textMuted,
+                    )
+                }
+                if (state is ModelDownload.State.Ready) Pill("Ready")
+            }
+
+            when (val s = state) {
+                is ModelDownload.State.Ready -> Hint("Summaries run on this phone with this model. Delete it in Settings › Storage.")
+
+                is ModelDownload.State.Running -> {
+                    val p = s.done.toFloat() / s.total
+                    ProgressBar(p, height = 8.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${ModelDownload.gb2(s.done)} / ${ModelDownload.gb2(s.total)} GB", Modifier.weight(1f), style = Moddeck.type.mono, color = c.text)
+                        Text("${(p * 100).toInt()}%", style = Moddeck.type.mono, color = c.text)
+                    }
+                    Hint(
+                        s.waiting ?: if (speed > 0) {
+                            val left = ((s.total - s.done) / speed).toLong()
+                            "%.1f MB/s · about %s left".format(speed / 1e6, duration(left))
+                        } else "Starting…",
+                    )
+                    ModButton("Cancel", onClick = {
+                        ModelDownload.cancel(context)
+                        state = ModelDownload.State.None
+                        lastBytes = -1; speed = 0.0
+                    }, kind = ButtonKind.Secondary)
+                    Hint("It keeps going if you leave Moddeck; Android shows its progress in a notification.")
+                }
+
+                is ModelDownload.State.Failed -> {
+                    Banner(s.reason, "What came in so far was kept where Android could.", tone = Tone.Error)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ModButton("Retry", onClick = {
+                            error = ModelDownload.start(context)
+                            state = ModelDownload.state(context)
+                        })
+                        ModButton("Dismiss", onClick = { ModelDownload.dismiss(context); state = ModelDownload.State.None }, kind = ButtonKind.Text)
+                    }
+                }
+
+                ModelDownload.State.None -> {
+                    Hint("Gemma reads the chat and writes the summary without the internet. Downloaded once from ${ModelDownload.SOURCE}, under the Apache 2.0 licence.")
+                    SwitchRow(
+                        title = "Wi-Fi only",
+                        subtitle = "Wait for Wi-Fi instead of using mobile data",
+                        checked = wifiOnly,
+                        onCheckedChange = { wifiOnly = it; ModelDownload.setWifiOnly(context, it) },
+                    )
+                    copying?.let { p ->
+                        ProgressBar(p)
+                        Hint("Copying… ${(p * 100).toInt()}%")
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ModButton(
+                            "Download · ${ModelDownload.gb(ModelDownload.SIZE)}",
+                            icon = R.drawable.ic_download,
+                            enabled = copying == null,
+                            onClick = {
+                                error = ModelDownload.start(context)
+                                if (error != null) haptics.reject()
+                                state = ModelDownload.state(context)
+                            },
+                        )
+                        ModButton("Use a file I have", onClick = { picker.launch(arrayOf("*/*")) }, kind = ButtonKind.Text, enabled = copying == null)
+                    }
+                }
+            }
+            error?.let { Banner(it, null, tone = Tone.Error) }
+        }
+    }
+}
+
+private fun duration(seconds: Long): String = when {
+    seconds < 60 -> "1 min"
+    seconds < 3600 -> "${seconds / 60} min"
+    else -> "${seconds / 3600} h ${seconds % 3600 / 60} min"
+}
+
+@Composable
+private fun GeminiSection(onChanged: () -> Unit) {
     val context = LocalContext.current
     val main = remember { Handler(Looper.getMainLooper()) }
     var key by remember { mutableStateOf(SummarySettings.geminiKey(context).orEmpty()) }
@@ -122,6 +312,7 @@ private fun GeminiSection() {
     fun check() {
         SummarySettings.setGeminiKey(context, key)
         savedKey = key.trim()
+        onChanged()
         if (savedKey.isEmpty()) { models = emptyList(); message = null; return }
         checking = true
         message = null
@@ -151,8 +342,8 @@ private fun GeminiSection() {
         }
     }
 
-    Label("Gemini API key")
-    Hint("Get a free key at aistudio.google.com/apikey. It's stored only in Toolkit's private storage.")
+    FieldLabel("Gemini API key")
+    Hint("Get a free key at aistudio.google.com/apikey. It's stored only in Moddeck's private storage.")
     OutlinedTextField(
         value = key,
         onValueChange = { key = it },
@@ -160,25 +351,32 @@ private fun GeminiSection() {
         singleLine = true,
         placeholder = { Text("AIza…") },
         visualTransformation = PasswordVisualTransformation(),
-        textStyle = MaterialTheme.typography.bodyMedium,
+        textStyle = Moddeck.type.mono.copy(fontSize = Moddeck.type.body.fontSize),
+        shape = FieldShape,
+        colors = fieldColors(),
     )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
-        OutlinedButton(enabled = !checking && key.isNotBlank(), onClick = { check() }) {
-            Text(if (key.trim() != savedKey) "Save and check" else "Check key")
-        }
-        TextButton(onClick = {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ModButton(
+            if (key.trim() != savedKey) "Save and check" else "Check key",
+            onClick = { check() },
+            kind = ButtonKind.Secondary,
+            enabled = !checking && key.isNotBlank(),
+        )
+        ModButton("Get a key", kind = ButtonKind.Text, onClick = {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }) { Text("Get a key") }
+        })
     }
-    if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (checking) ProgressBar(0.6f)
     message?.let { Hint(it) }
 
-    Label("Model")
+    FieldLabel("Model", Modifier.padding(top = 8.dp))
     Box {
-        OutlinedButton(
-            enabled = models.isNotEmpty(),
+        ModButton(
+            model ?: "Best available, picked on first use",
             onClick = { menu = true },
-        ) { Text(model ?: "Best available, picked on first use") }
+            kind = ButtonKind.Secondary,
+            enabled = models.isNotEmpty(),
+        )
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             models.forEachIndexed { i, id ->
                 DropdownMenuItem(
@@ -187,7 +385,7 @@ private fun GeminiSection() {
                             "best".takeIf { i == 0 },
                             "used up today".takeIf { GeminiModels.isOut(context, id) },
                         )
-                        Text(if (notes.isEmpty()) id else "$id  (${notes.joinToString()})")
+                        Text(if (notes.isEmpty()) id else "$id  (${notes.joinToString()})", style = Moddeck.type.body)
                     },
                     onClick = {
                         model = id
@@ -200,67 +398,22 @@ private fun GeminiSection() {
     }
     Hint(
         if (models.isEmpty()) "Check the key to see the models it can use."
-        else "If this model is used up for the day or busy, Toolkit moves on by itself: Flash models " +
+        else "If this model is used up for the day or busy, Moddeck moves on by itself: Flash models " +
             "newest first, then Flash-Lite, then Gemma, which has the most free requests. The card " +
             "says which model wrote each summary.",
     )
     var reasoning by remember { mutableStateOf(SummarySettings.geminiReasoning(context)) }
-    Label("Reasoning")
+    FieldLabel("Reasoning", Modifier.padding(top = 8.dp))
     SummarySettings.Reasoning.entries.forEach { r ->
-        EngineOption(title = r.title, subtitle = r.subtitle, selected = reasoning == r) {
+        RadioRow(title = r.title, subtitle = r.subtitle, selected = reasoning == r, onClick = {
             reasoning = r
             SummarySettings.setGeminiReasoning(context, r)
-        }
+        })
     }
     Hint(
-        "With Gemini, the messages Toolkit reads are sent to Google. On the free tier Google may " +
+        "With Gemini, the messages Moddeck reads are sent to Google. On the free tier Google may " +
             "use them to improve its models; a paid key's data isn't used that way.",
     )
-}
-
-@Composable
-private fun ModelSection() {
-    val context = LocalContext.current
-    fun describe() = ChatSummarizer.modelFile(context)
-        ?.let { "${it.name} · ${Formatter.formatShortFileSize(context, it.length())}" } ?: "No model yet"
-    var current by remember { mutableStateOf(describe()) }
-    var progress by remember { mutableStateOf<Float?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        message = null
-        progress = 0f
-        ModelImport.copy(context, uri,
-            onProgress = { progress = it },
-            onDone = { error ->
-                progress = null
-                message = error ?: "Model ready"
-                current = describe()
-            },
-        )
-    }
-
-    Label("Model")
-    Text(current, style = MaterialTheme.typography.bodyMedium)
-    Hint(
-        "Download $MODEL_FILE (2.6 GB) with your browser, then choose it here. Toolkit copies it " +
-            "into its own folder; you can delete the download afterwards.",
-    )
-    progress?.let { p ->
-        LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
-        Hint("Copying… ${(p * 100).toInt()}%")
-    }
-    message?.let { Hint(it) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            enabled = progress == null,
-            onClick = { picker.launch(arrayOf("*/*")) },
-        ) { Text("Choose model file") }
-        TextButton(onClick = {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MODEL_PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }) { Text("Open download page") }
-    }
 }
 
 @Composable
@@ -268,29 +421,33 @@ private fun MasterPromptSection() {
     val context = LocalContext.current
     var saved by remember { mutableStateOf(SummarySettings.masterPrompt(context)) }
     var text by remember { mutableStateOf(saved) }
-    Label("Master prompt")
+    FieldLabel("Master prompt")
     Hint("Sent after the messages of every chat. The model reads the messages, then any instructions for that chat, then this.")
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
-        textStyle = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 160.dp),
+        textStyle = Moddeck.type.mono,
+        shape = FieldShape,
+        colors = fieldColors(),
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
         if (text.trim() != SummarySettings.DEFAULT_MASTER_PROMPT) {
-            TextButton(onClick = {
+            ModButton("Reset to default", kind = ButtonKind.Text, onClick = {
                 SummarySettings.setMasterPrompt(context, null)
                 text = SummarySettings.DEFAULT_MASTER_PROMPT
                 saved = text
-            }) { Text("Reset to default") }
+            })
         }
-        TextButton(
+        ModButton(
+            "Save",
+            kind = ButtonKind.Text,
             enabled = text.trim() != saved.trim() && text.isNotBlank(),
             onClick = {
                 SummarySettings.setMasterPrompt(context, text)
                 saved = SummarySettings.masterPrompt(context)
             },
-        ) { Text("Save") }
+        )
     }
 }
 
@@ -298,22 +455,18 @@ private fun MasterPromptSection() {
 private fun ChatInstructionsSection() {
     val context = LocalContext.current
     var all by remember { mutableStateOf(SummarySettings.allChatInstructions(context)) }
-    Label("Chat instructions")
     if (all.isEmpty()) {
-        Hint("None yet. Add some for a chat from the summary panel's Instructions button.")
+        Hint("None yet. Add some for a chat from the summary panel's Instructions button.", Modifier.padding(16.dp))
         return
     }
-    all.forEach { (chat, instructions) ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(chat, style = MaterialTheme.typography.bodyLarge)
-                Hint(instructions)
-            }
-            TextButton(onClick = {
+    all.entries.forEachIndexed { i, (chat, instructions) ->
+        if (i > 0) GroupDivider()
+        ListRow(title = chat, subtitle = instructions, trailing = {
+            ModButton("Remove", kind = ButtonKind.Text, onClick = {
                 SummarySettings.setChatInstructions(context, chat, null)
                 all = SummarySettings.allChatInstructions(context)
-            }) { Text("Remove") }
-        }
+            })
+        })
     }
 }
 

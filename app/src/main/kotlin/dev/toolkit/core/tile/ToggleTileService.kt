@@ -44,7 +44,19 @@ abstract class ToggleTileService : TileService() {
     }
     private val delayedRefresh = Runnable { refresh() }
 
+    override fun onTileAdded() {
+        super.onTileAdded()
+        TileState.setAdded(this, javaClass, true)
+    }
+
+    override fun onTileRemoved() {
+        super.onTileRemoved()
+        TileState.setAdded(this, javaClass, false)
+    }
+
     override fun onStartListening() {
+        // A tile that's listening is in Quick Settings, even if it was added before Moddeck tracked it.
+        TileState.setAdded(this, javaClass, true)
         super.onStartListening()
         watchedUris.forEach { contentResolver.registerContentObserver(it, false, observer) }
         refresh()
@@ -60,7 +72,7 @@ abstract class ToggleTileService : TileService() {
         super.onClick()
         val missing = feature.missingRequirements(this)
         if (missing.isNotEmpty()) {
-            Toast.makeText(this, "Finish setup in Toolkit first", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Finish setup in Moddeck first", Toast.LENGTH_SHORT).show()
             openActivity(Intent(this, MainActivity::class.java))
             return
         }

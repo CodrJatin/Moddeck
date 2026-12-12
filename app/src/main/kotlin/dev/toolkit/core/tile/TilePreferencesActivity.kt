@@ -9,7 +9,7 @@ import dev.toolkit.FeatureRegistry
 import dev.toolkit.ui.MainActivity
 
 /**
- * Opened by the system when a Toolkit tile is long-pressed. Sends the user to the
+ * Opened by the system when a Moddeck tile is long-pressed. Sends the user to the
  * system screen the tile's feature relates to, or to the app if it has none.
  */
 class TilePreferencesActivity : Activity() {

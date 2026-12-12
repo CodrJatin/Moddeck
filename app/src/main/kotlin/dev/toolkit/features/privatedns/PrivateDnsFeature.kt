@@ -1,5 +1,20 @@
 package dev.toolkit.features.privatedns
 
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import dev.toolkit.ui.ButtonKind
+import dev.toolkit.ui.FieldShape
+import dev.toolkit.ui.Group
+import dev.toolkit.ui.Hint
+import dev.toolkit.ui.ModButton
+import dev.toolkit.ui.RadioRow
+import dev.toolkit.ui.SectionLabel
+import dev.toolkit.ui.fieldColors
+import dev.toolkit.ui.theme.Moddeck
+import dev.toolkit.ui.theme.ToolHue
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -49,9 +64,11 @@ object PrivateDnsFeature : Feature() {
         "Turn Private DNS on or off from a tile or the edge panel, and pick a server " +
             "that blocks ads, trackers or malware."
     override val icon = R.drawable.ic_private_dns
+    override val hue = ToolHue.Violet
     override val requirements = listOf(SecureSettingsPermission)
     override val tiles = listOf(PrivateDnsTileService::class.java)
     override val hasSettings = true
+    override val settingsInOwnCards = true
 
     override fun status(context: Context) = PrivateDns.status(context)
 
@@ -76,24 +93,26 @@ object PrivateDnsFeature : Feature() {
         }
 
         Column {
-            Text(
-                "Tap a server to use it. Tick the ones that tapping the name in the edge panel switches between.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.padding(top = 4.dp))
-            providers.forEach { provider ->
-                ProviderRow(
-                    provider = provider,
-                    selected = provider.matches(current) && on,
-                    quick = provider.host in quick,
-                    onSelect = { report(PrivateDns.use(context, provider.host)) },
-                    onQuick = { PrivateDns.setQuick(context, provider.host, it); changed() },
-                    onRemove = { PrivateDns.removeCustom(context, provider.host); changed() },
-                )
+            Group {
+                Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
+                    providers.forEach { provider ->
+                        ProviderRow(
+                            provider = provider,
+                            selected = provider.matches(current) && on,
+                            quick = provider.host in quick,
+                            onSelect = { report(PrivateDns.use(context, provider.host)) },
+                            onQuick = { PrivateDns.setQuick(context, provider.host, it); changed() },
+                            onRemove = { PrivateDns.removeCustom(context, provider.host); changed() },
+                        )
+                    }
+                }
             }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            AddServer(onAdded = changed)
+            Hint(
+                "Tap a server to use it. Starred ones are what tapping the name in the edge panel cycles through.",
+                Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp),
+            )
+            SectionLabel("Add your own")
+            Group { Column(Modifier.padding(16.dp)) { AddServer(onAdded = changed) } }
         }
     }
 
@@ -106,25 +125,30 @@ object PrivateDnsFeature : Feature() {
         onQuick: (Boolean) -> Unit,
         onRemove: () -> Unit,
     ) {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onSelect).padding(vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = selected, onClick = onSelect)
-            Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                Text(provider.name, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    listOf(provider.about, provider.host).filter { it.isNotEmpty() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (provider.custom) {
-                    TextButton(onClick = onRemove, modifier = Modifier.padding(0.dp)) { Text("Remove") }
+        val c = Moddeck.colors
+        RadioRow(
+            title = provider.name,
+            subtitle = listOf(provider.about, provider.host).filter { it.isNotEmpty() }.joinToString(" · "),
+            selected = selected,
+            onClick = onSelect,
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (provider.custom) {
+                        IconButton(onClick = onRemove) {
+                            Icon(painterResource(R.drawable.ic_trash), "Remove ${provider.name}", Modifier.size(18.dp), tint = c.textMuted)
+                        }
+                    }
+                    IconToggleButton(checked = quick, onCheckedChange = onQuick) {
+                        Icon(
+                            painterResource(if (quick) R.drawable.ic_star_filled else R.drawable.ic_star),
+                            if (quick) "Remove ${provider.name} from the edge panel cycle" else "Add ${provider.name} to the edge panel cycle",
+                            Modifier.size(20.dp),
+                            tint = if (quick) c.text else c.textMuted,
+                        )
+                    }
                 }
-            }
-            Spacer(Modifier.width(8.dp))
-            Checkbox(checked = quick, onCheckedChange = onQuick)
-        }
+            },
+        )
     }
 
     @Composable
@@ -142,17 +166,14 @@ object PrivateDnsFeature : Feature() {
                 .onFocusEvent { if (it.hasFocus) scope.launch { delay(350); form.bringIntoView() } },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Add your own", style = MaterialTheme.typography.titleSmall)
-            Text(
-                "Any DNS-over-TLS hostname, such as your NextDNS one (abc123.dns.nextdns.io).",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Hint("Any DNS-over-TLS hostname, such as your NextDNS one (abc123.dns.nextdns.io).")
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text("Name (optional)") },
                 singleLine = true,
+                shape = FieldShape,
+                colors = fieldColors(),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -163,9 +184,13 @@ object PrivateDnsFeature : Feature() {
                 isError = error != null,
                 supportingText = error?.let { { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                shape = FieldShape,
+                colors = fieldColors(),
+                textStyle = Moddeck.type.mono.copy(fontSize = Moddeck.type.body.fontSize),
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextButton(
+            ModButton(
+                "Add server",
                 onClick = {
                     error = PrivateDns.addCustom(context, name, host)
                     if (error == null) {
@@ -173,8 +198,10 @@ object PrivateDnsFeature : Feature() {
                         onAdded()
                     }
                 },
+                kind = ButtonKind.Secondary,
                 enabled = host.isNotBlank(),
-            ) { Text("Add server") }
+                icon = R.drawable.ic_plus,
+            )
         }
     }
 }

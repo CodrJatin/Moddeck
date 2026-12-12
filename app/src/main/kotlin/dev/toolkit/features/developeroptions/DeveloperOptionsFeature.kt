@@ -1,5 +1,6 @@
 package dev.toolkit.features.developeroptions
 
+import dev.toolkit.ui.theme.ToolHue
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -14,7 +15,7 @@ import dev.toolkit.R
 import dev.toolkit.core.Feature
 import dev.toolkit.core.requirements.SecureSettingsPermission
 import dev.toolkit.core.system.SecureSettings
-import dev.toolkit.core.ui.SwitchRow
+import dev.toolkit.ui.SwitchRow
 
 object DeveloperOptionsFeature : Feature() {
     private const val KEY = Settings.Global.DEVELOPMENT_SETTINGS_ENABLED
@@ -26,6 +27,7 @@ object DeveloperOptionsFeature : Feature() {
         "A Quick Settings tile that shows or hides Developer options. " +
             "Useful for apps that won't run while it's on."
     override val icon = R.drawable.ic_tile_developer_options
+    override val hue = ToolHue.Lime
     override val requirements = listOf(SecureSettingsPermission)
     override val tiles = listOf(DeveloperOptionsTileService::class.java)
     override val hasSettings = true

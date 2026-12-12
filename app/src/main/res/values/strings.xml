@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Toolkit</string>
+    <string name="app_name">Moddeck</string>
     <string name="tile_developer_options">Developer options</string>
     <string name="tile_wireless_debugging">Wireless debugging</string>
     <string name="tile_private_dns">Private DNS</string>
-    <string name="matiks_service_label">Toolkit: Matiks solver</string>
-    <string name="edge_panel_service_label">Toolkit: Edge panel</string>
-    <string name="edge_panel_service_description">Draws Toolkit\'s edge panel over other apps. It can\'t see what\'s on screen and receives no events from other apps.</string>
-    <string name="matiks_service_description">Reads the Matiks app\'s screen and draws Toolkit\'s overlay on top of it. It only receives events from Matiks.</string>
-    <string name="whatsapp_service_label">Toolkit: WhatsApp summaries</string>
+    <string name="matiks_service_label">Moddeck: Matiks solver</string>
+    <string name="edge_panel_service_label">Moddeck: Edge panel</string>
+    <string name="edge_panel_service_description">Draws Moddeck\'s edge panel over other apps. It can\'t see what\'s on screen and receives no events from other apps.</string>
+    <string name="matiks_service_description">Reads the Matiks app\'s screen and draws Moddeck\'s overlay on top of it. It only receives events from Matiks.</string>
+    <string name="whatsapp_service_label">Moddeck: WhatsApp summaries</string>
     <string name="whatsapp_service_description">Reads the open WhatsApp chat from the screen down when you tap Summarize. It only receives events from WhatsApp and stores nothing.</string>
 </resources>

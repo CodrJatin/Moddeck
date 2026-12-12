@@ -8,7 +8,7 @@ import android.view.accessibility.AccessibilityEvent
  * Hosts the [EdgePanel]. It is an accessibility service only because that lets it draw over
  * other apps without the "Display over other apps" permission. Its config
  * (res/xml/edge_panel_accessibility.xml) gives it no access to screen content and
- * limits its events to Toolkit itself, so it never sees other apps.
+ * limits its events to Moddeck itself, so it never sees other apps.
  */
 class EdgePanelService : AccessibilityService() {
     companion object {

@@ -1,5 +1,6 @@
 package dev.toolkit.core.requirements
 
+import dev.toolkit.ui.theme.Moddeck
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -20,7 +21,7 @@ import dev.toolkit.core.ui.CommandBlock
  */
 object SecureSettingsPermission : Requirement() {
     override val id = "write_secure_settings"
-    override val title = "Allow Toolkit to change system settings"
+    override val title = "Allow Moddeck to change system settings"
 
     override fun isMet(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
@@ -32,15 +33,17 @@ object SecureSettingsPermission : Requirement() {
     @Composable
     override fun SetupContent(onChanged: () -> Unit) {
         val context = LocalContext.current
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 "Android only lets you grant this permission from a computer, and only once. " +
                     "It stays after reboots and app updates.",
-                style = MaterialTheme.typography.bodyMedium,
+                style = Moddeck.type.body,
+                color = Moddeck.colors.textBody,
             )
             Text(
                 "Turn on USB debugging, connect this phone to a computer and run:",
-                style = MaterialTheme.typography.bodyMedium,
+                style = Moddeck.type.body,
+                color = Moddeck.colors.textBody,
             )
             CommandBlock(grantCommand(context))
         }

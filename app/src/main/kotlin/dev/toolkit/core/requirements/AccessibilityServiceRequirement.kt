@@ -1,5 +1,9 @@
 package dev.toolkit.core.requirements
 
+import dev.toolkit.ui.ButtonKind
+import dev.toolkit.ui.Hint
+import dev.toolkit.ui.ModButton
+import dev.toolkit.ui.theme.Moddeck
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
@@ -22,7 +26,7 @@ import dev.toolkit.core.system.SecureSettings
 /**
  * One of this app's accessibility services must be switched on.
  *
- * If Toolkit already holds WRITE_SECURE_SETTINGS it can switch the service on itself,
+ * If Moddeck already holds WRITE_SECURE_SETTINGS it can switch the service on itself,
  * which also avoids Android's "restricted setting" block for sideloaded apps.
  */
 class AccessibilityServiceRequirement(
@@ -61,27 +65,28 @@ class AccessibilityServiceRequirement(
     override fun SetupContent(onChanged: () -> Unit) {
         val context = LocalContext.current
         val canWrite = SecureSettingsPermission.isMet(context)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(explanation, style = MaterialTheme.typography.bodyMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(explanation, style = Moddeck.type.body, color = Moddeck.colors.textBody)
             if (!canWrite) {
-                Text(
-                    "If Android says the setting is restricted: open Toolkit's App info, " +
+                Hint(
+                    "If Android says the setting is restricted: open Moddeck's App info, " +
                         "tap ⋮ and choose \"Allow restricted settings\".",
-                    style = MaterialTheme.typography.bodySmall,
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (canWrite) {
-                    Button(onClick = {
+                    ModButton("Turn on", onClick = {
                         if (!enableDirectly(context)) {
                             Toast.makeText(context, "Couldn't turn it on", Toast.LENGTH_SHORT).show()
                         }
                         onChanged()
-                    }) { Text("Turn on") }
+                    })
                 }
-                TextButton(onClick = {
-                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }) { Text("Accessibility settings") }
+                ModButton(
+                    "Accessibility settings",
+                    onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                    kind = if (canWrite) ButtonKind.Text else ButtonKind.Secondary,
+                )
             }
         }
     }

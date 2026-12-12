@@ -6,7 +6,7 @@ import android.graphics.Rect
 import dev.toolkit.features.matiks.ReadNode
 
 /**
- * One Matiks puzzle type that Toolkit can solve.
+ * One Matiks puzzle type that Moddeck can solve.
  *
  * Matiks draws its boards as images, so a puzzle gets a screenshot and works out the
  * board from pixels. Add new puzzles to [MatiksPuzzles.all].

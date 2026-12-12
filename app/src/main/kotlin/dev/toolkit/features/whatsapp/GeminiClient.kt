@@ -174,7 +174,7 @@ class GeminiClient(private val key: String) {
                 when (code) {
                     400 -> detail?.let { if ("API key" in it) "The Gemini API key isn't valid" else it } ?: "Gemini refused the request"
                     401, 403 -> "The Gemini API key isn't valid or isn't allowed to use this"
-                    404 -> "Gemini doesn't know that model. Pick another in Toolkit."
+                    404 -> "Gemini doesn't know that model. Pick another in Moddeck."
                     429 -> "Gemini's limit for this key is used up. Try again later or pick a Flash model."
                     else -> "Gemini error $code" + (detail?.let { ": $it" } ?: "")
                 },

@@ -1,5 +1,6 @@
 package dev.toolkit.features.whatsapp
 
+import dev.toolkit.ui.theme.ToolHue
 import android.content.Context
 import androidx.compose.runtime.Composable
 import dev.toolkit.R
@@ -16,6 +17,7 @@ object WhatsAppFeature : Feature() {
             "from there to the newest message is summed up, by a model on the phone or by Gemini."
     override val category = Category.Helpers
     override val icon = R.drawable.ic_feature_whatsapp
+    override val hue = ToolHue.Coral
     override val requirements = listOf(
         AccessibilityServiceRequirement(
             service = WhatsAppReaderService::class.java,
@@ -23,10 +25,12 @@ object WhatsAppFeature : Feature() {
             explanation = "The reader is an accessibility service. It only receives events " +
                 "from WhatsApp, reads a chat only when you tap Summarize, and keeps nothing.",
         ),
+        SummaryEngineRequirement,
     )
     override val components = listOf<Class<*>>(WhatsAppReaderService::class.java)
 
     override val hasSettings = true
+    override val settingsInOwnCards = true
 
     @Composable
     override fun SettingsContent() = WhatsAppSettings()
@@ -36,7 +40,7 @@ object WhatsAppFeature : Feature() {
             SummarySettings.geminiModel(context)?.let { "Gemini · $it" }
                 ?: if (SummarySettings.geminiKey(context) == null) "Gemini · no key yet" else "Gemini"
         } else {
-            ChatSummarizer.modelFile(context)?.name ?: "no model yet"
+            ChatSummarizer.modelFile(context)?.let { if (it.name == ModelDownload.FILE) ModelDownload.NAME else it.name } ?: "no model yet"
         }
         return if (WhatsAppReaderService.running) "Running · $model" else "Not running"
     }

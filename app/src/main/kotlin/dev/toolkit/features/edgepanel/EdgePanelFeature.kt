@@ -1,5 +1,6 @@
 package dev.toolkit.features.edgepanel
 
+import dev.toolkit.ui.theme.ToolHue
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,7 @@ import dev.toolkit.core.Feature
 import dev.toolkit.core.FeatureState
 import dev.toolkit.core.requirements.AccessibilityServiceRequirement
 import dev.toolkit.core.requirements.SecureSettingsPermission
-import dev.toolkit.core.ui.SwitchRow
+import dev.toolkit.ui.SwitchRow
 import dev.toolkit.features.developeroptions.DeveloperOptionsFeature
 import dev.toolkit.features.matiks.MatiksFeature
 import dev.toolkit.features.privatedns.PrivateDns
@@ -35,23 +36,38 @@ class PanelSwitch(
     val key: String,
     val title: String,
     @DrawableRes val icon: Int,
+    /** The hue of the tool it belongs to, for the app's own screens. The panel itself is monochrome. */
+    val hue: ToolHue,
     val isOn: (Context) -> Boolean,
     val setOn: (Context, Boolean) -> String?,
     val status: (Context) -> String,
     /** If set, tapping the title does this (e.g. the next DNS server) instead of toggling. */
     val onTitle: ((Context) -> String?)? = null,
-)
+    /** The feature this switch belongs to, if any. */
+    val featureId: String? = null,
+) {
+    /** A one-word name for the grid and rail layouts. */
+    val shortTitle: String get() = when (key) {
+        "developer_options" -> "Dev"
+        "wireless_debugging" -> "ADB"
+        "private_dns" -> "DNS"
+        "stay_awake" -> "Awake"
+        "matiks_auto_solve" -> "Matiks"
+        else -> title.substringBefore(' ')
+    }
+}
 
 object EdgePanelFeature : Feature() {
     const val PREF_LEFT = "handle_left"
     const val PREF_Y = "handle_y"
-    private fun hiddenKey(switch: PanelSwitch) = "hide_${switch.key}"
 
     override val id = "edge_panel"
     override val title = "Edge panel"
     override val description =
         "A handle on the screen edge that slides out a tray of switches over any app."
     override val icon = R.drawable.ic_feature_edge_panel
+    override val hue = ToolHue.Teal
+    override val listedInTools = false
     override val requirements = listOf(
         SecureSettingsPermission,
         AccessibilityServiceRequirement(
@@ -67,83 +83,45 @@ object EdgePanelFeature : Feature() {
     fun availableSwitches(context: Context): List<PanelSwitch> = buildList {
         if (FeatureState.isEnabled(context, DeveloperOptionsFeature)) add(
             PanelSwitch(
-                "developer_options", "Developer options", R.drawable.ic_tile_developer_options,
+                "developer_options", "Developer options", R.drawable.ic_tile_developer_options, ToolHue.Lime,
                 DeveloperOptionsFeature::isOn, DeveloperOptionsFeature::setOn,
                 status = { if (DeveloperOptionsFeature.isOn(it)) "Shown" else "Hidden" },
+                featureId = DeveloperOptionsFeature.id,
             ),
         )
         if (FeatureState.isEnabled(context, WirelessDebuggingFeature)) add(
             PanelSwitch(
-                "wireless_debugging", "Wireless debugging", R.drawable.ic_tile_wireless_debugging,
+                "wireless_debugging", "Wireless debugging", R.drawable.ic_tile_wireless_debugging, ToolHue.Cyan,
                 WirelessDebuggingFeature::isOn, WirelessDebuggingFeature::setOn, WirelessDebuggingFeature::status,
+                featureId = WirelessDebuggingFeature.id,
             ),
         )
         if (FeatureState.isEnabled(context, PrivateDnsFeature)) add(
             PanelSwitch(
-                "private_dns", "Private DNS", R.drawable.ic_private_dns,
+                "private_dns", "Private DNS", R.drawable.ic_private_dns, ToolHue.Violet,
                 PrivateDns::isOn, PrivateDns::setOn, PrivateDns::status, PrivateDns::next,
+                featureId = PrivateDnsFeature.id,
             ),
         )
         add(
             PanelSwitch(
-                "stay_awake", "Stay awake", R.drawable.ic_stay_awake,
+                "stay_awake", "Stay awake", R.drawable.ic_stay_awake, ToolHue.Sand,
                 StayAwake::isOn, StayAwake::setOn, StayAwake::status,
             ),
         )
         if (FeatureState.isEnabled(context, MatiksFeature)) add(
             PanelSwitch(
-                "matiks_auto_solve", "Matiks auto solve", R.drawable.ic_feature_matiks,
+                "matiks_auto_solve", "Matiks auto solve", R.drawable.ic_feature_matiks, ToolHue.Pink,
                 MatiksFeature::isAutoSolve, { ctx, on -> MatiksFeature.setAutoSolve(ctx, on); null },
                 status = { if (MatiksFeature.isAutoSolve(it)) "Solutions show right away" else "Tap Solve to show" },
+                featureId = MatiksFeature.id,
             ),
         )
     }
 
-    /** The switches the tray shows: available ones the user hasn't hidden. */
-    fun switches(context: Context): List<PanelSwitch> =
-        availableSwitches(context).filterNot { prefs(context).getBoolean(hiddenKey(it), false) }
+    /** The switches the tray shows: available ones the user hasn't hidden, in their order. */
+    fun switches(context: Context): List<PanelSwitch> = PanelConfig.read(context).shown(availableSwitches(context))
 
     override fun status(context: Context) =
         if (EdgePanelService.running) "Running" else "Not running"
-
-    /** The home screen's Edge panel section. */
-    @Composable
-    fun PanelSettings() {
-        val context = LocalContext.current
-        val prefs = prefs(context)
-        var left by remember { mutableStateOf(prefs.getBoolean(PREF_LEFT, false)) }
-        Column {
-            Text(
-                "Show in the panel",
-                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            availableSwitches(context).forEach { switch ->
-                var visible by remember(switch.key) { mutableStateOf(!prefs.getBoolean(hiddenKey(switch), false)) }
-                SwitchRow(
-                    title = switch.title,
-                    subtitle = switch.status(context),
-                    checked = visible,
-                    onCheckedChange = {
-                        visible = it
-                        prefs.edit { putBoolean(hiddenKey(switch), !it) }
-                    },
-                )
-            }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            SwitchRow(
-                title = "Handle on the left",
-                subtitle = "Otherwise it sits on the right edge. Drag it to move it up or down.",
-                checked = left,
-                onCheckedChange = {
-                    left = it
-                    prefs.edit { putBoolean(PREF_LEFT, it) }
-                },
-            )
-            TextButton(onClick = { prefs.edit { remove(PREF_Y) } }) {
-                Text("Reset handle position")
-            }
-        }
-    }
 }
