@@ -6,45 +6,6 @@ import androidx.core.content.edit
 import dev.toolkit.core.system.SecureSettings
 
 /**
- * Private DNS (Settings > Network > Private DNS). On uses the hostname already saved in
- * the system's Private DNS screen, or "Automatic" if none was ever entered.
- */
-object PrivateDns {
-    // Hidden Settings.Global keys (Android 9+).
-    private const val MODE = "private_dns_mode"
-    private const val SPECIFIER = "private_dns_specifier"
-    private const val MODE_OFF = "off"
-    private const val MODE_AUTOMATIC = "opportunistic"
-    private const val MODE_HOSTNAME = "hostname"
-
-    /** The provider hostname, if one was ever set (the system keeps it while off). */
-    fun hostname(context: Context): String? =
-        SecureSettings.getGlobalString(context, SPECIFIER)?.trim()?.takeIf { it.isNotEmpty() }
-
-    /** An unset mode means the system default, which is Automatic. */
-    fun isOn(context: Context): Boolean =
-        SecureSettings.getGlobalString(context, MODE) != MODE_OFF
-
-    fun setOn(context: Context, on: Boolean): String? {
-        val mode = when {
-            !on -> MODE_OFF
-            hostname(context) != null -> MODE_HOSTNAME
-            else -> MODE_AUTOMATIC
-        }
-        return if (SecureSettings.putGlobalString(context, MODE, mode)) null else "Couldn't change Private DNS"
-    }
-
-    fun status(context: Context): String {
-        val mode = SecureSettings.getGlobalString(context, MODE)
-        return when {
-            mode == MODE_OFF -> "Off"
-            mode == MODE_HOSTNAME -> hostname(context) ?: "On"
-            else -> "Automatic"
-        }
-    }
-}
-
-/**
  * Switches the screen timeout between the user's normal one and "never". The normal value
  * is remembered when switching to never, and put back when switching off.
  */

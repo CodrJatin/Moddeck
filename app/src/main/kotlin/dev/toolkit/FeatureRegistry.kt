@@ -4,6 +4,7 @@ import dev.toolkit.core.Feature
 import dev.toolkit.features.developeroptions.DeveloperOptionsFeature
 import dev.toolkit.features.edgepanel.EdgePanelFeature
 import dev.toolkit.features.matiks.MatiksFeature
+import dev.toolkit.features.privatedns.PrivateDnsFeature
 import dev.toolkit.features.whatsapp.WhatsAppFeature
 import dev.toolkit.features.wirelessdebugging.WirelessDebuggingFeature
 
@@ -14,6 +15,7 @@ object FeatureRegistry {
         WirelessDebuggingFeature,
         MatiksFeature,
         EdgePanelFeature,
+        PrivateDnsFeature,
         WhatsAppFeature,
     )
 

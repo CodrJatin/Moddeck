@@ -9,6 +9,7 @@ Current tools:
 |---|---|
 | **Developer options** | Quick Settings tile to show or hide Developer options. Optionally also turns off USB and wireless debugging (some banking apps check those too). |
 | **Wireless debugging** | Quick Settings tile to turn ADB over Wi-Fi on and off. While it's on, the tile shows the phone's address (`ip:port`). |
+| **Private DNS** | Quick Settings tile and edge panel switch for Private DNS, showing which server is in use. Pick from five free servers (AdGuard, Mullvad, Quad9, AdGuard Family, Cloudflare) or add your own DNS-over-TLS hostname, such as a NextDNS one. In the edge panel, tapping the name moves to the next ticked server (AdGuard and Cloudflare by default) and the switch turns it on and off. |
 | **Matiks solver** | Accessibility service limited to the Matiks app. Recognises a puzzle, screenshots its board, solves it and draws the answer as an overlay. Supports: Pipes, Tango, Wend, Flow, Queens, Sudoku, Zip, Patches, Flip (any grid size). |
 | **WhatsApp summaries** | Accessibility service limited to WhatsApp. In a chat, scroll to where you want to start and tap the **Summarize** pill: everything from there to the newest message is read, then summarised or questioned by a model that runs on the phone, with the pill showing progress and time left. The master prompt and per-chat instructions are editable. Messages are not stored. |
 
@@ -114,7 +115,7 @@ installs as-is. Use `assembleDebug` for a debuggable build.
 
 ### One-time permission grant
 
-Both current tools change system settings, which needs `WRITE_SECURE_SETTINGS`. Android
+Developer options, Wireless debugging, Private DNS and the edge panel change system settings, which needs `WRITE_SECURE_SETTINGS`. Android
 only lets you grant it over ADB. You grant it once; it stays through reboots and app
 updates, and uninstalling the app removes it.
 
@@ -129,7 +130,7 @@ Developer options, or the grant fails.
 
 On Android 13 and newer, open Toolkit and tap **Add tile** on a tool's card. On older
 versions, edit the Quick Settings panel and drag the tiles in. Long-pressing a tile opens
-the related system screen (Developer options).
+the related system screen (Developer options, or Connections for Private DNS).
 
 ## How it's built
 

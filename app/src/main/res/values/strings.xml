@@ -3,6 +3,7 @@
     <string name="app_name">Toolkit</string>
     <string name="tile_developer_options">Developer options</string>
     <string name="tile_wireless_debugging">Wireless debugging</string>
+    <string name="tile_private_dns">Private DNS</string>
     <string name="matiks_service_label">Toolkit: Matiks solver</string>
     <string name="edge_panel_service_label">Toolkit: Edge panel</string>
     <string name="edge_panel_service_description">Draws Toolkit\'s edge panel over other apps. It can\'t see what\'s on screen and receives no events from other apps.</string>

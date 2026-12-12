@@ -255,6 +255,15 @@ class EdgePanel(private val context: Context) {
                 orientation = LinearLayout.VERTICAL
                 addView(title)
                 addView(status)
+                // Some switches do something else when their name is tapped, like moving to
+                // the next DNS server; the icon and switch still turn them on and off.
+                switch.onTitle?.let { action ->
+                    background = ripple(10 * density)
+                    setOnClickListener {
+                        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        report(action(context), animate = true)
+                    }
+                }
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(10f)
                 marginEnd = dp(10f)
@@ -282,13 +291,18 @@ class EdgePanel(private val context: Context) {
 
         private fun change(on: Boolean) {
             show(on, animate = true)
-            val error = switch.setOn(context, on)
+            report(switch.setOn(context, on), animate = true)
+        }
+
+        /** Shows the result of a change: the new state, or [error] in the status line. */
+        private fun report(error: String?, animate: Boolean) {
             if (error != null) {
                 show(switch.isOn(context), animate = true)
                 status.text = error
                 status.setTextColor(palette.error)
                 return
             }
+            show(switch.isOn(context), animate)
             status.text = switch.status(context)
             status.setTextColor(palette.onSurfaceVariant)
             // Some state (like the wireless debugging port) settles a moment later.

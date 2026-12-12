@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +66,9 @@ fun FeatureScreen(feature: Feature, refresh: Int, onChanged: () -> Unit, onBack:
         Column(
             Modifier
                 .fillMaxSize()
+                // Make room for the keyboard ourselves, so the window doesn't pan while typing.
+                .consumeWindowInsets(inner)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(inner)
                 .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),

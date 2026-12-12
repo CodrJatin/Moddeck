@@ -25,6 +25,8 @@ import dev.toolkit.core.requirements.SecureSettingsPermission
 import dev.toolkit.core.ui.SwitchRow
 import dev.toolkit.features.developeroptions.DeveloperOptionsFeature
 import dev.toolkit.features.matiks.MatiksFeature
+import dev.toolkit.features.privatedns.PrivateDns
+import dev.toolkit.features.privatedns.PrivateDnsFeature
 import dev.toolkit.features.wirelessdebugging.WirelessDebuggingFeature
 
 /** One on/off row in the edge panel's tray. [setOn] returns an error message, or null. */
@@ -36,6 +38,8 @@ class PanelSwitch(
     val isOn: (Context) -> Boolean,
     val setOn: (Context, Boolean) -> String?,
     val status: (Context) -> String,
+    /** If set, tapping the title does this (e.g. the next DNS server) instead of toggling. */
+    val onTitle: ((Context) -> String?)? = null,
 )
 
 object EdgePanelFeature : Feature() {
@@ -65,7 +69,8 @@ object EdgePanelFeature : Feature() {
             PanelSwitch(
                 "developer_options", "Developer options", R.drawable.ic_tile_developer_options,
                 DeveloperOptionsFeature::isOn, DeveloperOptionsFeature::setOn,
-            ) { if (DeveloperOptionsFeature.isOn(it)) "Shown" else "Hidden" },
+                status = { if (DeveloperOptionsFeature.isOn(it)) "Shown" else "Hidden" },
+            ),
         )
         if (FeatureState.isEnabled(context, WirelessDebuggingFeature)) add(
             PanelSwitch(
@@ -73,10 +78,10 @@ object EdgePanelFeature : Feature() {
                 WirelessDebuggingFeature::isOn, WirelessDebuggingFeature::setOn, WirelessDebuggingFeature::status,
             ),
         )
-        add(
+        if (FeatureState.isEnabled(context, PrivateDnsFeature)) add(
             PanelSwitch(
                 "private_dns", "Private DNS", R.drawable.ic_private_dns,
-                PrivateDns::isOn, PrivateDns::setOn, PrivateDns::status,
+                PrivateDns::isOn, PrivateDns::setOn, PrivateDns::status, PrivateDns::next,
             ),
         )
         add(
@@ -89,7 +94,8 @@ object EdgePanelFeature : Feature() {
             PanelSwitch(
                 "matiks_auto_solve", "Matiks auto solve", R.drawable.ic_feature_matiks,
                 MatiksFeature::isAutoSolve, { ctx, on -> MatiksFeature.setAutoSolve(ctx, on); null },
-            ) { if (MatiksFeature.isAutoSolve(it)) "Solutions show right away" else "Tap Solve to show" },
+                status = { if (MatiksFeature.isAutoSolve(it)) "Solutions show right away" else "Tap Solve to show" },
+            ),
         )
     }
 
