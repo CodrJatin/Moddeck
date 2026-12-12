@@ -305,7 +305,6 @@ private fun BehaviorTab(config: PanelConfig, save: (PanelConfig) -> Unit) {
     Group {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
             SwitchRow("Close after a switch", "The tray slides away once you flip something", config.autoClose, { save(config.copy(autoClose = it)) })
-            SwitchRow("Hide in full-screen apps", "Videos and games keep the edge clear", config.hideInFullscreen, { save(config.copy(hideInFullscreen = it)) })
         }
     }
     Hint("Haptics follow the switch in Settings.")

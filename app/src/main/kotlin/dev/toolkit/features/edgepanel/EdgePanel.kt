@@ -21,7 +21,6 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
@@ -62,8 +61,6 @@ class EdgePanel(private val context: Context) {
     private var tray: View? = null
     private var items: List<Item> = emptyList()
     private var shown = false
-    /** True while an app is full screen and the user wants the handle out of the way. */
-    private var fullscreen = false
 
     private val reconfigure = Runnable {
         config = PanelConfig.read(context)
@@ -100,15 +97,6 @@ class EdgePanel(private val context: Context) {
     fun show() {
         if (shown) return
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
-        // Hide the handle while an app hides the status bar (videos, games), if asked to.
-        handleView.setOnApplyWindowInsetsListener { v, insets ->
-            val full = !insets.isVisible(WindowInsets.Type.statusBars())
-            if (full != fullscreen) {
-                fullscreen = full
-                updateHandleVisibility()
-            }
-            v.onApplyWindowInsets(insets)
-        }
         placeHandle(add = true)
         shown = true
     }
@@ -131,11 +119,22 @@ class EdgePanel(private val context: Context) {
 
     private fun screenHeight() = wm.currentWindowMetrics.bounds.height()
 
+    /**
+     * Hides the handle while the tray is open by making it transparent and letting touches
+     * through. (It can't hide for full-screen apps: an accessibility overlay sits above the
+     * status bar, so Android never tells it whether the status bar is showing.)
+     */
     private fun updateHandleVisibility() {
-        handleView.visibility = when {
-            tray != null -> View.INVISIBLE
-            fullscreen && config.hideInFullscreen -> View.GONE
-            else -> View.VISIBLE
+        val hidden = tray != null
+        handleView.alpha = if (hidden) 0f else 1f
+        val flags = if (hidden) {
+            handleParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        } else {
+            handleParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        }
+        if (flags != handleParams.flags) {
+            handleParams.flags = flags
+            if (handleView.isAttachedToWindow) runCatching { wm.updateViewLayout(handleView, handleParams) }
         }
     }
 

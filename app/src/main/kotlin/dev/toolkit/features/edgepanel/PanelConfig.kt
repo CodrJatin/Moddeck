@@ -23,7 +23,6 @@ data class PanelConfig(
     val openWith: OpenWith = OpenWith.Both,
     val longPress: LongPress = LongPress.OpenApp,
     val autoClose: Boolean = false,
-    val hideInFullscreen: Boolean = true,
     /** Switch keys in the order the user chose. Keys not listed go at the end. */
     val order: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
@@ -77,7 +76,6 @@ data class PanelConfig(
                 openWith = enum("open_with", OpenWith.entries.toTypedArray(), d.openWith),
                 longPress = enum("long_press", LongPress.entries.toTypedArray(), d.longPress),
                 autoClose = p.getBoolean("auto_close", d.autoClose),
-                hideInFullscreen = p.getBoolean("hide_fullscreen", d.hideInFullscreen),
                 order = p.getString(ORDER, null)?.split(',')?.filter { it.isNotBlank() } ?: emptyList(),
                 hidden = p.all.keys.filter { it.startsWith(HIDE) && p.getBoolean(it, false) }.map { it.removePrefix(HIDE) }.toSet(),
             )
@@ -99,7 +97,7 @@ data class PanelConfig(
                 putString("open_with", c.openWith.name)
                 putString("long_press", c.longPress.name)
                 putBoolean("auto_close", c.autoClose)
-                putBoolean("hide_fullscreen", c.hideInFullscreen)
+                remove("hide_fullscreen") // An old option that couldn't work; see EdgePanel.
                 putString(ORDER, c.order.joinToString(","))
                 EdgePanelFeature.prefs(context).all.keys.filter { it.startsWith(HIDE) }.forEach { remove(it) }
                 c.hidden.forEach { putBoolean(HIDE + it, true) }
