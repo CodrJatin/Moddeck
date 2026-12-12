@@ -112,6 +112,7 @@ class MatiksAccessibilityService : AccessibilityService() {
         if (!overlay.isShown) {
             overlay.show()
             misses = 0
+            handler.removeCallbacks(foregroundCheck)
             handler.postDelayed(foregroundCheck, 1_000)
         }
         val nodes = ScreenReader.collect(root)
@@ -223,6 +224,8 @@ class MatiksAccessibilityService : AccessibilityService() {
         handler.postDelayed({
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
+                    // The service may have been switched off while the screenshot was taken.
+                    if (worker.isShutdown) return result.hardwareBuffer.close()
                     overlay.setCaptureMode(false)
                     val image = toPixels(result)
                     if (image == null) {
@@ -279,6 +282,7 @@ class MatiksAccessibilityService : AccessibilityService() {
             blindShots++
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
+                    if (worker.isShutdown) return result.hardwareBuffer.close()
                     val image = toPixels(result) ?: return next()
                     worker.execute {
                         val found = MatiksPuzzles.all.firstNotNullOfOrNull { p ->
@@ -302,7 +306,7 @@ class MatiksAccessibilityService : AccessibilityService() {
             })
         }
 
-        fun next() { handler.postDelayed(this, BLIND_INTERVAL_MS) }
+        fun next() { if (!worker.isShutdown) handler.postDelayed(this, BLIND_INTERVAL_MS) }
     }
 
     private fun toPixels(result: ScreenshotResult): PixelImage? {

@@ -101,7 +101,8 @@ class ChatSummarizer(private val context: Context) {
     @Volatile private var conversation: Conversation? = null
     @Volatile private var run = 0
 
-    private val unload = Runnable { worker.execute { closeModel() } }
+    // A job that finishes after [close] still posts this; the worker is shut down by then.
+    private val unload = Runnable { if (!worker.isShutdown) worker.execute { closeModel() } }
 
     /**
      * Does [task] for [messages] from the chat called [chat], in [mode]. Replaces any job in
@@ -157,7 +158,7 @@ class ChatSummarizer(private val context: Context) {
                 Log.e(TAG, "model failed", e)
                 main.post { if (live()) listener.onError("Failed: ${e.message ?: e.javaClass.simpleName}") }
             } finally {
-                main.postDelayed(unload, IDLE_UNLOAD_MS)
+                if (!worker.isShutdown) main.postDelayed(unload, IDLE_UNLOAD_MS)
             }
         }
     }
