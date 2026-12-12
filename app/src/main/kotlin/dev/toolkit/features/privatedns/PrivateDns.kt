@@ -91,7 +91,7 @@ object PrivateDns {
         return host.takeIf { HOST.matches(it) }
     }
 
-    /** Hosts that tapping the name in the edge panel cycles through. */
+    /** Hosts the tile and the edge panel's name cycle through. */
     fun quickHosts(context: Context): Set<String> =
         prefs(context).getStringSet(PREF_QUICK, null) ?: DEFAULT_QUICK
 
@@ -135,6 +135,25 @@ object PrivateDns {
         val target = list[(current + 1) % list.size]
         if (list.size == 1 && current == 0 && isOn(context)) return "Pick more servers to switch between in Moddeck"
         return use(context, target.host)
+    }
+
+    /**
+     * The tile's tap: off, then each starred server in turn, then off again. From a server
+     * that isn't starred (or Automatic) it goes to the first starred one. With nothing starred
+     * it just turns Private DNS on and off.
+     */
+    fun cycle(context: Context): String? {
+        val quick = quickHosts(context)
+        val list = providers(context).filter { it.host in quick }
+        if (list.isEmpty()) return setOn(context, !isOn(context))
+        val on = isOn(context) && SecureSettings.getGlobalString(context, MODE) == MODE_HOSTNAME
+        val current = if (on) list.indexOfFirst { it.matches(hostname(context)) } else -1
+        return when {
+            !isOn(context) -> use(context, list.first().host)
+            current < 0 -> use(context, list.first().host)
+            current == list.lastIndex -> setOn(context, false)
+            else -> use(context, list[current + 1].host)
+        }
     }
 
     fun nameOf(context: Context, host: String): String =

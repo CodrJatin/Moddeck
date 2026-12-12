@@ -29,6 +29,9 @@ abstract class ToggleTileService : TileService() {
     /** Changes the state. Returns null on success, or a short message to show the user. */
     protected abstract fun setOn(on: Boolean): String?
 
+    /** What a tap does: flips the state, unless the tile does something else (like the next DNS server). */
+    protected open fun onTap(): String? = setOn(!isOn())
+
     /** Content URIs whose changes should refresh the tile (e.g. Settings.Global keys). */
     protected open val watchedUris: List<Uri> = emptyList()
 
@@ -51,11 +54,16 @@ abstract class ToggleTileService : TileService() {
 
     override fun onTileRemoved() {
         super.onTileRemoved()
-        TileState.setAdded(this, javaClass, false)
+        // Samsung queues a removal when the app is updated and delivers it while the tile, still
+        // in Quick Settings, is listening. A tile that's listening hasn't really been removed.
+        if (!listening) TileState.setAdded(this, javaClass, false)
     }
+
+    private var listening = false
 
     override fun onStartListening() {
         // A tile that's listening is in Quick Settings, even if it was added before Moddeck tracked it.
+        listening = true
         TileState.setAdded(this, javaClass, true)
         super.onStartListening()
         watchedUris.forEach { contentResolver.registerContentObserver(it, false, observer) }
@@ -63,6 +71,7 @@ abstract class ToggleTileService : TileService() {
     }
 
     override fun onStopListening() {
+        listening = false
         contentResolver.unregisterContentObserver(observer)
         handler.removeCallbacks(delayedRefresh)
         super.onStopListening()
@@ -80,7 +89,7 @@ abstract class ToggleTileService : TileService() {
     }
 
     private fun toggle() {
-        setOn(!isOn())?.let { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
+        onTap()?.let { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
         refresh()
         // Some system state (like the ADB port) settles a moment after the switch.
         handler.removeCallbacks(delayedRefresh)
