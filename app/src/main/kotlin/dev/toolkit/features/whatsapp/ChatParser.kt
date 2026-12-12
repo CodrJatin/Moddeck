@@ -115,7 +115,7 @@ object ChatParser {
         text?.trim()?.let { UNREAD.matchEntire(it) }?.groupValues?.get(1)?.filter { it.isDigit() }?.toIntOrNull()
 
     /** Removes zero-width marks WhatsApp puts around names and media labels. */
-    fun clean(text: String): String = text.replace(Regex("[​-‏⁠-⁩﻿]"), "").trim()
+    fun clean(text: String): String = text.replace(Regex("[\\u200B-\\u200F\\u2060-\\u2069\\uFEFF]"), "").trim()
 
     /** Parses the list's rows, top to bottom. Rows that can't be read are left out. */
     fun parseRows(list: UiNode, screenWidth: Int): List<ChatRow> =
