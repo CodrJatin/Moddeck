@@ -27,6 +27,8 @@ import java.util.concurrent.Executors
 class MatiksAccessibilityService : AccessibilityService() {
     companion object {
         private const val TAG = "ToolkitMatiks"
+        /** The menu button's width when there's no hint button to match, in dp. */
+        private const val HINT_SIZE_DP = 44
         /** Screenshots taken while watching an empty screen, and how far apart (Android allows about three a second). */
         private const val BLIND_SHOTS = 25
         private const val BLIND_INTERVAL_MS = 350L
@@ -181,14 +183,28 @@ class MatiksAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Where Matiks' hint button is; the menu button goes under it. Without one, a button of
-     * the same size is placed at the right end of the title row.
+     * Where Matiks' hint button is; the menu button goes under it. Only a real hint button
+     * counts: fully on screen, near the top, square and button-sized. Matiks keeps other
+     * screens alive behind the current one, and their nodes can still claim to be visible.
+     * Without one, on a puzzle's play screen (its title in the top bar, not the big title of
+     * its intro page), a button of the standard size goes at the right end of the title row.
      */
     private fun hintButton(nodes: List<ReadNode>, title: ReadNode?): android.graphics.Rect? {
-        nodes.firstOrNull { it.text.startsWith("Get a hint") }?.let { return it.bounds }
+        val metrics = resources.displayMetrics
+        val d = metrics.density
+        val screen = android.graphics.Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+        nodes.firstOrNull { node ->
+            val r = node.bounds
+            node.text.startsWith("Get a hint") &&
+                screen.contains(r) &&
+                r.centerY() < screen.height() * 0.4f &&
+                r.width() in (32 * d).toInt()..(80 * d).toInt() &&
+                r.height() in (r.width() * 0.7f).toInt()..(r.width() * 1.4f).toInt()
+        }?.let { return it.bounds }
         title ?: return null
-        val size = title.bounds.height() * 3 / 2
-        val right = resources.displayMetrics.widthPixels - size / 2
+        if (title.bounds.centerY() > screen.height() * 0.2f || title.bounds.height() > 48 * d) return null
+        val size = (HINT_SIZE_DP * d).toInt()
+        val right = screen.width() - (16 * d).toInt()
         return android.graphics.Rect(right - size, title.bounds.centerY() - size / 2, right, title.bounds.centerY() + size / 2)
     }
 
