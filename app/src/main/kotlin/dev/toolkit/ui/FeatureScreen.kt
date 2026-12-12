@@ -28,6 +28,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,8 +51,9 @@ import dev.toolkit.features.edgepanel.PanelConfig
 import dev.toolkit.ui.theme.Moddeck
 
 /**
- * One tool's page, always in the same order (DESIGN.md): hero, on/off card with live status,
- * setup steps, the tool's own settings, then its shortcuts.
+ * One tool's page, always in the same order (DESIGN.md): hero, the live card (what the tool
+ * controls, or its status), setup steps, the tool's own settings, its shortcuts, then
+ * "Use this tool".
  */
 @Composable
 fun FeatureScreen(feature: Feature, refresh: Int, onChanged: () -> Unit, nav: Nav) {
@@ -91,24 +97,9 @@ fun FeatureScreen(feature: Feature, refresh: Int, onChanged: () -> Unit, nav: Na
                 Text(feature.description, style = Moddeck.type.body, color = c.textBody)
             }
 
-            // On/off and live status.
-            Group(Modifier.padding(top = 22.dp).riseIn(screen, 1)) {
-                val (text, tone) = featureStatus(feature, supported, enabled, missing.size, status)
-                ListRow(
-                    title = if (enabled) "On" else "Off",
-                    below = { StatusText(text, tone, mono = tone == Tone.Normal && looksLikeValue(text)) },
-                    trailing = {
-                        ModSwitch(
-                            checked = enabled,
-                            enabled = supported,
-                            label = feature.title,
-                            onCheckedChange = {
-                                FeatureState.setEnabled(context, feature, it)
-                                onChanged()
-                            },
-                        )
-                    },
-                )
+            // What the tool controls, live: its switch (Developer options, Private DNS…) or its status.
+            if (enabled || !supported) {
+                Group(Modifier.padding(top = 22.dp).riseIn(screen, 1)) { LiveStatus(feature, supported, missing.size, status, refresh, onChanged) }
             }
 
             if (enabled && missing.isNotEmpty()) {
@@ -121,17 +112,65 @@ fun FeatureScreen(feature: Feature, refresh: Int, onChanged: () -> Unit, nav: Na
             if (enabled && feature.hasSettings) {
                 SectionLabel("Settings", Modifier.riseIn(screen, 3))
                 if (feature.settingsInOwnCards) {
-                    Box(Modifier.riseIn(screen, 3)) { feature.SettingsContent() }
+                    Box(Modifier.riseIn(screen, 3)) { feature.SettingsContent(onChanged) }
                 } else {
                     Group(Modifier.riseIn(screen, 3)) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { feature.SettingsContent() }
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { feature.SettingsContent(onChanged) }
                     }
                 }
             }
 
             if (enabled) Shortcuts(feature, refresh, nav, Modifier.riseIn(screen, 4))
+
+            // Whether Moddeck offers the tool at all: last, so it's never mistaken for the tool's own switch.
+            if (supported) {
+                SectionLabel("Tool", Modifier.riseIn(screen, 5))
+                Group(Modifier.riseIn(screen, 5)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        SwitchRow(
+                            title = "Use this tool",
+                            subtitle = if (enabled) "Off takes away its tile, its edge panel switch and anything it runs in the background. Its settings are kept."
+                            else "Turn on to get its tile, edge panel switch and settings back.",
+                            checked = enabled,
+                            onCheckedChange = {
+                                FeatureState.setEnabled(context, feature, it)
+                                onChanged()
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+/**
+ * The top card of a tool's page: the switch for what the tool controls, with its live state
+ * ("Developer options · Shown"), or for tools without one, just how it's doing.
+ */
+@Composable
+private fun LiveStatus(feature: Feature, supported: Boolean, missing: Int, status: String?, refresh: Int, onChanged: () -> Unit) {
+    val context = LocalContext.current
+    val switch = remember(refresh) { if (supported && missing == 0) liveSwitch(context, feature) else null }
+    var tick by remember { mutableIntStateOf(0) }
+    var settled by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick) { if (tick > 0) { delay(1_500); settled++ } }
+    val on = remember(refresh, tick, settled) { switch?.isOn?.invoke(context) }
+    val live = remember(refresh, tick, settled) { switch?.status?.invoke(context) ?: status }
+    val (text, tone) = featureStatus(feature, supported, enabled = true, missing, live)
+    ListRow(
+        title = switch?.title ?: "Status",
+        below = { StatusText(text, tone, mono = tone == Tone.Normal && looksLikeValue(text)) },
+        trailing = if (switch != null && on != null) {
+            {
+                ModSwitch(on, label = switch.title, onCheckedChange = {
+                    switch.setOn(context, it)?.let { e -> Toast.makeText(context, e, Toast.LENGTH_SHORT).show() }
+                    tick++
+                    onChanged()
+                })
+            }
+        } else null,
+    )
 }
 
 /** Back on the left, optional actions on the right. */

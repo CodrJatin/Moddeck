@@ -33,7 +33,7 @@ object WhatsAppFeature : Feature() {
     override val settingsInOwnCards = true
 
     @Composable
-    override fun SettingsContent() = WhatsAppSettings()
+    override fun SettingsContent(onChanged: () -> Unit) = WhatsAppSettings(onChanged)
 
     override fun status(context: Context): String {
         val model = if (SummarySettings.engine(context) == SummarySettings.Engine.Gemini) {

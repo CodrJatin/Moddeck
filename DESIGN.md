@@ -104,6 +104,11 @@ sits calmly over any wallpaper or app:
 
 No tool hues, no accent. Toasts from the panel are the same white-on-black pill.
 
+The handle can't hide for full-screen apps: accessibility overlays sit above the status bar,
+so Android never tells them whether it's showing, and finding out another way would mean
+reading other apps' windows. Don't offer that option. To hide the handle (while the tray is
+open), make it transparent and untouchable; never set its window `GONE`.
+
 ## Type
 
 Fonts: **Geist** (400, 500, 600) for everything, **Geist Mono** (400, 500) for machine values:
@@ -152,9 +157,12 @@ Three tabs in a bottom bar docked to the screen edge: **Tools**, **Quick access*
 - A fourth tab is allowed only if it's a top-level place used daily; otherwise it belongs
   inside one of the three.
 
-- **Tools:** title row, search, *Right now* (live switches for what's active), a warning
-  banner if any tool needs setup, then tools grouped by category. Search filters live and
-  has an empty state.
+- **Tools:** title row, a warning banner if any tool needs setup (the edge panel included;
+  its *Fix* goes to Quick access), then the tools that are on, grouped by category, then a
+  *Turned off* group. A row's switch is always **the thing the tool controls** (Developer
+  options shown, Private DNS on), never whether the tool is on in Moddeck; tools without such
+  a thing show their status and a chevron. Search appears only from 9 tools; it filters live
+  and has an empty state.
 - **Quick access:** everything for reaching tools without opening the app: the edge panel
   (on/off, preview, Customize → panel studio) and Quick Settings tiles (Add / Added). New
   quick surfaces (home-screen shortcuts, widgets) go here.
@@ -162,9 +170,12 @@ Three tabs in a bottom bar docked to the screen edge: **Tools**, **Quick access*
   settings here; those live on the feature's page.
 
 **A tool's page** always has the same parts, in this order: back + system-settings icon
-button; hero (hue icon, title, one-sentence description); the on/off card with a live
-status line; *Setup* steps if any are missing; the tool's own settings; shortcuts to its tile
-and its edge-panel entry. Opening a page uses a shared-element transition from the row's
+button; hero (hue icon, title, one-sentence description); the live card (the switch for what
+the tool controls with its live state, or "Status" and the status line); *Setup* steps if any
+are missing; the tool's own settings; shortcuts to its tile and its edge-panel entry; and last,
+under *Tool*, the **Use this tool** switch that takes the whole tool away (tile, edge panel
+switch, service) or brings it back. Turning a tool on or off happens only there, so it's never
+mistaken for the tool's own switch. A tool that's off shows only the hero and *Tool*. Opening a page uses a shared-element transition from the row's
 icon tile to the hero icon.
 
 ## Code
@@ -183,8 +194,7 @@ The tokens and components live in code; use them rather than raw Material compon
 
 | Component | Rules |
 |---|---|
-| Tool row | Left part (icon, title, status) opens the page; the switch is its own target. Status is `textMuted`, mono when it's a value. Warning status is `warning`. |
-| Live card (*Right now*) | 156 × 108 dp, `surface`. Tapping toggles. Hue on the glyph only when on. |
+| Tool row | Left part (icon, title, status) opens the page. The trailing switch, when the tool has one (`Feature.switchKey`) and is set up, changes what the tool controls; otherwise a chevron. Status is `textMuted`, mono when it's a value. Warning status is `warning`. |
 | Grouped list | One `surface` card per group, rows split by `divider`. Section label above. |
 | Value / nav row | Title, value in `textMuted`, chevron. Opens a sheet or sub-page. |
 | Option card | For 2–3 big choices (e.g. which model). Selected = accent border + `accentTint`. |

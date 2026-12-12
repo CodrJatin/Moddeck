@@ -1,25 +1,16 @@
 package dev.toolkit.ui
 
+import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,15 +26,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.toolkit.FeatureRegistry
 import dev.toolkit.R
@@ -54,26 +39,31 @@ import dev.toolkit.features.edgepanel.PanelSwitch
 import dev.toolkit.ui.theme.Moddeck
 import kotlinx.coroutines.delay
 
+/** Search shows up only once the list is long enough to need it. */
+private const val SEARCH_FROM = 9
+
 /**
- * The Tools tab: search, the switches that matter right now, a banner when a tool needs a
- * step, then every tool by category with its status and on/off switch.
+ * The Tools tab: a banner when a tool needs a step, then every tool by category. A row's switch
+ * is the thing the tool controls (Developer options shown, Private DNS on), never the tool
+ * itself; tools without such a thing show their status and open their page. Tools switched
+ * off on their page sit together at the end.
  */
 @Composable
 fun ToolsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, nav: Nav) {
     val context = LocalContext.current
     val c = Moddeck.colors
-    val features = remember { FeatureRegistry.all.filter { it.listedInTools } }
+    val listed = remember { FeatureRegistry.all.filter { it.listedInTools } }
+    val enabled = remember(refresh) { listed.filter { FeatureState.isEnabled(context, it) } }
+    // The edge panel lives in Quick access, but its setup belongs in the banner too.
     val needsSetup = remember(refresh) {
-        features.filter { FeatureState.isEnabled(context, it) && it.missingRequirements(context).isNotEmpty() }
+        FeatureRegistry.all.filter { FeatureState.isEnabled(context, it) && it.missingRequirements(context).isNotEmpty() }
     }
-    val onCount = remember(refresh) { features.count { FeatureState.isEnabled(context, it) } }
-    val switches = remember(refresh) { EdgePanelFeature.availableSwitches(context) }
     var query by rememberSaveable { mutableStateOf("") }
     val q = query.trim()
-    val matches = features.filter {
-        q.isEmpty() || it.title.contains(q, ignoreCase = true) || it.description.contains(q, ignoreCase = true)
-    }
-    var i = 4
+    fun matches(f: Feature) = q.isEmpty() || f.title.contains(q, ignoreCase = true) || f.description.contains(q, ignoreCase = true)
+    val shown = enabled.filter(::matches)
+    val off = listed.filter { it !in enabled && matches(it) }
+    var i = 3
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding.page()) {
         item {
@@ -81,10 +71,9 @@ fun ToolsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, nav
                 Logo(size = 34.dp)
                 Spacer(Modifier.width(10.dp))
                 Text("moddeck", Modifier.weight(1f), style = Moddeck.type.title.copy(fontSize = Moddeck.type.heading.fontSize * 1.35f, letterSpacing = Moddeck.type.title.letterSpacing * 1.6f), color = c.text)
-                Pill("$onCount of ${features.size} on")
             }
         }
-        item {
+        if (listed.size >= SEARCH_FROM) item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -101,35 +90,22 @@ fun ToolsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, nav
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
         }
-        if (q.isEmpty() && switches.isNotEmpty()) {
-            item { SectionLabel("Right now", Modifier.riseIn("tools", 2)) }
-            item {
-                LazyRow(
-                    Modifier.riseIn("tools", 2),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(end = 4.dp),
-                ) {
-                    items(switches, key = { it.key }) { LiveCard(it, refresh) }
-                }
-            }
-        }
         if (q.isEmpty() && needsSetup.isNotEmpty()) {
             item {
                 val first = needsSetup.first()
-                val steps = first.missingRequirements(context).size
+                val steps = first.missingRequirements(context)
                 Banner(
-                    title = if (needsSetup.size == 1) "${first.title} needs ${if (steps == 1) "a step" else "$steps steps"}"
+                    title = if (needsSetup.size == 1) "${first.title} needs ${if (steps.size == 1) "a step" else "${steps.size} steps"}"
                     else "${needsSetup.size} tools need a step",
-                    detail = if (needsSetup.size == 1) first.missingRequirements(context).first().title
-                    else needsSetup.joinToString { it.title },
-                    modifier = Modifier.padding(top = 20.dp).riseIn("tools", 3),
+                    detail = if (needsSetup.size == 1) steps.first().title else needsSetup.joinToString { it.title },
+                    modifier = Modifier.padding(top = 20.dp).riseIn("tools", 2),
                     action = "Fix",
-                    onAction = { nav.openTool(first.id) },
+                    onAction = { open(first, nav) },
                 )
             }
         }
         Feature.Category.entries.forEach { category ->
-            val inCategory = matches.filter { it.category == category }
+            val inCategory = shown.filter { it.category == category }
             if (inCategory.isEmpty()) return@forEach
             val n = i++
             item(key = "label:${category.name}") { SectionLabel(category.title, Modifier.riseIn("tools", n)) }
@@ -137,12 +113,33 @@ fun ToolsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, nav
                 Group(Modifier.riseIn("tools", n)) {
                     inCategory.forEachIndexed { index, feature ->
                         if (index > 0) GroupDivider(inset = 72.dp)
-                        ToolRow(feature, refresh, onChanged, onOpen = { nav.openTool(feature.id) })
+                        ToolRow(feature, refresh, onOpen = { open(feature, nav) })
                     }
                 }
             }
         }
-        if (matches.isEmpty()) {
+        if (off.isNotEmpty()) {
+            val n = i++
+            item(key = "label:off") { SectionLabel("Turned off", Modifier.riseIn("tools", n)) }
+            item(key = "group:off") {
+                Group(Modifier.riseIn("tools", n)) {
+                    off.forEachIndexed { index, feature ->
+                        if (index > 0) GroupDivider(inset = 72.dp)
+                        ListRow(
+                            title = feature.title,
+                            onClick = { open(feature, nav) },
+                            leading = { IconTile(feature.icon) },
+                            below = {
+                                if (feature.isSupported()) StatusText("Off · open to turn it on")
+                                else StatusText("Needs Android ${androidVersionName(feature.minSdk)} or newer", Tone.Error)
+                            },
+                            trailing = { Chevron() },
+                        )
+                    }
+                }
+            }
+        }
+        if (shown.isEmpty() && off.isEmpty()) {
             item {
                 EmptyState(
                     R.drawable.ic_search,
@@ -162,31 +159,55 @@ fun ToolsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, nav
     }
 }
 
-/** A tool in the list: tap the left part to open its page; the switch turns it on and off. */
+/** A tool's page, or Quick access for the edge panel, which has no page of its own. */
+private fun open(feature: Feature, nav: Nav) =
+    if (feature.listedInTools) nav.openTool(feature.id) else nav.openTab(Tab.Quick)
+
+/** The switch for what [feature] controls on the phone, if it has one and it's on. */
+fun liveSwitch(context: Context, feature: Feature): PanelSwitch? =
+    feature.switchKey?.let { key -> EdgePanelFeature.availableSwitches(context).firstOrNull { it.key == key } }
+
+/**
+ * A tool that's on. Tapping the row opens its page. The switch, when the tool has one and is
+ * set up, changes what it controls; otherwise the row shows its status and a chevron.
+ */
 @Composable
-private fun ToolRow(feature: Feature, refresh: Int, onChanged: () -> Unit, onOpen: () -> Unit) {
+private fun ToolRow(feature: Feature, refresh: Int, onOpen: () -> Unit) {
     val context = LocalContext.current
-    val supported = feature.isSupported()
-    val enabled = remember(refresh) { FeatureState.isEnabled(context, feature) }
     val missing = remember(refresh) { feature.missingRequirements(context) }
-    val status = remember(refresh, enabled) { if (enabled) feature.status(context) else null }
-    val (text, tone) = featureStatus(feature, supported, enabled, missing.size, status)
+    val switch = remember(refresh) { liveSwitch(context, feature).takeIf { missing.isEmpty() } }
+    // Bumped after a change, and again a moment later once slow state (like a port) settles.
+    var tick by remember { mutableIntStateOf(0) }
+    var settled by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick) { if (tick > 0) { delay(1_500); settled++ } }
+    val on = remember(refresh, tick, settled) { switch?.isOn?.invoke(context) }
+    val status = remember(refresh, tick, settled) {
+        when {
+            missing.isNotEmpty() -> null
+            switch != null -> switch.status(context)
+            else -> feature.status(context)
+        }
+    }
+    val (text, tone) = featureStatus(feature, feature.isSupported(), enabled = true, missing.size, status)
 
     ListRow(
         title = feature.title,
         onClick = onOpen,
-        leading = { IconTile(feature.icon, feature.hue, on = enabled && missing.isEmpty()) },
+        leading = { IconTile(feature.icon, feature.hue, on = missing.isEmpty() && on != false) },
         below = { StatusText(text, tone, mono = tone == Tone.Normal && looksLikeValue(text)) },
         trailing = {
-            ModSwitch(
-                checked = enabled,
-                enabled = supported,
-                label = feature.title,
-                onCheckedChange = {
-                    FeatureState.setEnabled(context, feature, it)
-                    onChanged()
-                },
-            )
+            if (switch != null && on != null) {
+                ModSwitch(
+                    checked = on,
+                    label = feature.title,
+                    onCheckedChange = {
+                        switch.setOn(context, it)?.let { error -> Toast.makeText(context, error, Toast.LENGTH_SHORT).show() }
+                        tick++
+                    },
+                )
+            } else {
+                Chevron()
+            }
         },
     )
 }
@@ -197,53 +218,6 @@ fun featureStatus(feature: Feature, supported: Boolean, enabled: Boolean, missin
     !enabled -> "Off" to Tone.Normal
     missing > 0 -> (if (missing == 1) "Needs 1 step" else "Needs $missing steps") to Tone.Warning
     else -> (status ?: "On") to Tone.Normal
-}
-
-/** A switch for something live on the phone, like wireless debugging. Tapping it toggles. */
-@Composable
-private fun LiveCard(switch: PanelSwitch, refresh: Int) {
-    val context = LocalContext.current
-    val c = Moddeck.colors
-    val haptics = rememberHaptics()
-    // Bumped after a change, and again a moment later once slow state (like a port) settles.
-    var tick by remember { mutableIntStateOf(0) }
-    var settled by remember { mutableIntStateOf(0) }
-    val on = remember(refresh, tick, settled) { switch.isOn(context) }
-    val status = remember(refresh, tick, settled) { switch.status(context) }
-    LaunchedEffect(tick) {
-        if (tick > 0) { delay(1_500); settled++ }
-    }
-    Column(
-        Modifier
-            .width(156.dp)
-            .height(108.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(c.surface)
-            .border(1.dp, c.line, RoundedCornerShape(20.dp))
-            .clickable(role = Role.Switch) {
-                haptics.tick()
-                switch.setOn(context, !on)?.let {
-                    haptics.reject()
-                    Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-                }
-                tick++
-            }
-            .semantics { stateDescription = if (on) "On" else "Off" }
-            .padding(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(switch.icon, switch.hue, on = on, size = 34.dp)
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.padding(start = 4.dp)) { ModSwitch(on, onCheckedChange = null, modifier = Modifier) }
-        }
-        Spacer(Modifier.weight(1f))
-        Text(switch.title, style = Moddeck.type.caption.copy(fontWeight = FontWeight.SemiBold), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            status,
-            style = if (looksLikeValue(status)) Moddeck.type.mono.copy(fontSize = Moddeck.type.caption.fontSize * 0.92f) else Moddeck.type.caption,
-            color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 fun androidVersionName(sdk: Int): String = when (sdk) {

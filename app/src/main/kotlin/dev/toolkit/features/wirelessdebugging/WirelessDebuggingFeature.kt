@@ -24,6 +24,7 @@ object WirelessDebuggingFeature : Feature() {
     override val hue = ToolHue.Cyan
     override val minSdk = Build.VERSION_CODES.R
     override val requirements = listOf(SecureSettingsPermission)
+    override val switchKey = "wireless_debugging"
     override val tiles = listOf(WirelessDebuggingTileService::class.java)
 
     val settingUri get() = SecureSettings.globalUri(KEY)

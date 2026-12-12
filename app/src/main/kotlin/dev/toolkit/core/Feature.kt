@@ -43,6 +43,13 @@ abstract class Feature {
         Helpers("Screen helpers"),
     }
 
+    /**
+     * The edge panel switch ([dev.toolkit.features.edgepanel.PanelSwitch.key]) for the one thing
+     * this tool turns on and off on the phone, such as Developer options being shown. The Tools
+     * list and the tool's page use it as the tool's switch. Tools without one have no switch there.
+     */
+    open val switchKey: String? = null
+
     /** Things the user has to set up once before the feature can work. */
     open val requirements: List<Requirement> = emptyList()
 
@@ -70,12 +77,15 @@ abstract class Feature {
     fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences("feature_$id", Context.MODE_PRIVATE)
 
-    /** Set to true and override [SettingsContent] to show options on the feature's page. */
+    /**
+     * Set to true and override [SettingsContent] to show options on the feature's page. Call its
+     * `onChanged` after a change that can affect the status or setup steps, so the page re-reads them.
+     */
     open val hasSettings: Boolean = false
 
     /** Set to true when [SettingsContent] draws its own cards; otherwise the page puts it in one. */
     open val settingsInOwnCards: Boolean = false
 
     @Composable
-    open fun SettingsContent() {}
+    open fun SettingsContent(onChanged: () -> Unit) {}
 }

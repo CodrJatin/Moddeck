@@ -113,7 +113,7 @@ fun SettingsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, 
                     if (i > 0) GroupDivider(inset = 72.dp)
                     ListRow(
                         title = feature.title,
-                        subtitle = feature.requirements.joinToString { it.title }.ifEmpty { "No special permissions" },
+                        subtitle = feature.requirements.joinToString(" · ") { it.title }.ifEmpty { "No special permissions" },
                         leading = { IconTile(feature.icon) },
                         onClick = { if (feature.listedInTools) nav.openTool(feature.id) else nav.openTab(Tab.Quick) },
                         trailing = { Chevron() },

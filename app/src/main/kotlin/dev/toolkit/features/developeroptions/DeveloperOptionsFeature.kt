@@ -29,6 +29,7 @@ object DeveloperOptionsFeature : Feature() {
     override val icon = R.drawable.ic_tile_developer_options
     override val hue = ToolHue.Lime
     override val requirements = listOf(SecureSettingsPermission)
+    override val switchKey = "developer_options"
     override val tiles = listOf(DeveloperOptionsTileService::class.java)
     override val hasSettings = true
 
@@ -55,7 +56,7 @@ object DeveloperOptionsFeature : Feature() {
         Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
 
     @Composable
-    override fun SettingsContent() {
+    override fun SettingsContent(onChanged: () -> Unit) {
         val context = LocalContext.current
         var alsoDisableAdb by remember {
             mutableStateOf(prefs(context).getBoolean(PREF_ALSO_DISABLE_ADB, false))

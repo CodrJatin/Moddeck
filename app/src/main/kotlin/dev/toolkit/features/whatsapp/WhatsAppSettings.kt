@@ -88,27 +88,23 @@ object SummaryEngineRequirement : Requirement() {
         }
     }
 
+    // The choice itself lives in Settings below, so it never moves while you use it.
     @Composable
     override fun SetupContent(onChanged: () -> Unit) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { EngineAndSource(inCard = false, onChanged = onChanged) }
+        Hint("Under Settings below, download Gemma to run summaries on this phone, or choose Gemini and add your API key.")
     }
 }
 
 /**
  * The WhatsApp page's settings: what writes the summaries (with the model or the key), the
- * master prompt and per-chat instructions. While the setup step is open the engine part lives
- * there instead.
+ * master prompt and per-chat instructions. [onChanged] tells the page, so the setup step
+ * follows the model and key.
  */
 @Composable
-fun WhatsAppSettings() {
-    val context = LocalContext.current
-    var version by remember { mutableIntStateOf(0) }
-    val ready = remember(version) { SummaryEngineRequirement.isMet(context) }
+fun WhatsAppSettings(onChanged: () -> Unit) {
     Column {
-        if (ready) {
-            EngineAndSource(inCard = true, onChanged = { version++ })
-            Spacer(Modifier.padding(top = 4.dp))
-        }
+        EngineAndSource(onChanged)
+        Spacer(Modifier.padding(top = 4.dp))
         SectionLabel("Prompts")
         Group { Column(Modifier.padding(16.dp)) { MasterPromptSection() } }
         SectionLabel("Chat instructions")
@@ -117,7 +113,7 @@ fun WhatsAppSettings() {
 }
 
 @Composable
-private fun EngineAndSource(inCard: Boolean, onChanged: () -> Unit) {
+private fun EngineAndSource(onChanged: () -> Unit) {
     val context = LocalContext.current
     var engine by remember { mutableStateOf(SummarySettings.engine(context)) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -136,12 +132,10 @@ private fun EngineAndSource(inCard: Boolean, onChanged: () -> Unit) {
             onClick = { engine = SummarySettings.Engine.Gemini; SummarySettings.setEngine(context, engine); onChanged() },
         )
     }
-    if (inCard) SectionLabel(if (engine == SummarySettings.Engine.Gemini) "Gemini" else "Model")
-    else Spacer(Modifier.padding(top = 6.dp))
+    SectionLabel(if (engine == SummarySettings.Engine.Gemini) "Gemini" else "Model")
     AnimatedContent(engine, transitionSpec = crossFade(200, 120), label = "engine") { e ->
         if (e == SummarySettings.Engine.Gemini) {
-            if (inCard) Group { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { GeminiSection(onChanged) } }
-            else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { GeminiSection(onChanged) }
+            Group { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { GeminiSection(onChanged) } }
         } else {
             ModelCard(onChanged)
         }

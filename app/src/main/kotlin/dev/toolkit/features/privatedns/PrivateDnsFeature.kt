@@ -61,11 +61,12 @@ object PrivateDnsFeature : Feature() {
     override val id = "private_dns"
     override val title = "Private DNS"
     override val description =
-        "Turn Private DNS on or off from a tile or the edge panel, and pick a server " +
-            "that blocks ads, trackers or malware."
+        "Step through Private DNS servers from a tile or the edge panel, and pick ones " +
+            "that block ads, trackers or malware."
     override val icon = R.drawable.ic_private_dns
     override val hue = ToolHue.Violet
     override val requirements = listOf(SecureSettingsPermission)
+    override val switchKey = "private_dns"
     override val tiles = listOf(PrivateDnsTileService::class.java)
     override val hasSettings = true
     override val settingsInOwnCards = true
@@ -77,11 +78,11 @@ object PrivateDnsFeature : Feature() {
     override fun systemSettingsIntent(context: Context) = Intent(Settings.ACTION_WIRELESS_SETTINGS)
 
     @Composable
-    override fun SettingsContent() {
+    override fun SettingsContent(onChanged: () -> Unit) {
         val context = LocalContext.current
         // Bumped after every change so the list re-reads the system and prefs.
         var version by remember { mutableIntStateOf(0) }
-        val changed: () -> Unit = { version++ }
+        val changed: () -> Unit = { version++; onChanged() }
         val current = remember(version) { PrivateDns.hostname(context) }
         val on = remember(version) { PrivateDns.isOn(context) }
         val quick = remember(version) { PrivateDns.quickHosts(context) }
@@ -108,7 +109,7 @@ object PrivateDnsFeature : Feature() {
                 }
             }
             Hint(
-                "Tap a server to use it. Starred ones are what tapping the name in the edge panel cycles through.",
+                "Tap a server to use it. The Quick Settings tile steps through the starred ones and then off; tapping the name in the edge panel steps through them too.",
                 Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp),
             )
             SectionLabel("Add your own")
