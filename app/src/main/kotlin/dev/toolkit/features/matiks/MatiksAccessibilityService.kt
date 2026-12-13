@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
@@ -65,6 +66,8 @@ class MatiksAccessibilityService : AccessibilityService() {
     private var blindShots = -1
     private var blindFound: Pair<String, dev.toolkit.features.matiks.puzzle.PuzzleSolution>? = null
     private var blindFoundAt = 0L
+    /** When the last screenshot was asked for; Android refuses ones closer than [BLIND_INTERVAL_MS]. */
+    private var lastShotAt = 0L
 
     private val read = Runnable {
         readPending = false
@@ -230,8 +233,13 @@ class MatiksAccessibilityService : AccessibilityService() {
     private fun capture(puzzle: MatiksPuzzle, layout: ScreenLayout, board: String?, run: Int) {
         if (run != captureRun) return
         attempts++
+        // The board is recognised, so the empty-screen watch is done; its shots would crowd this one out.
+        stopBlind()
         overlay.setCaptureMode(true)
+        val wait = maxOf(150L, lastShotAt + BLIND_INTERVAL_MS - SystemClock.uptimeMillis())
         handler.postDelayed({
+            if (run != captureRun) { overlay.setCaptureMode(false); return@postDelayed }
+            lastShotAt = SystemClock.uptimeMillis()
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
                     // The service may have been switched off while the screenshot was taken.
@@ -266,7 +274,7 @@ class MatiksAccessibilityService : AccessibilityService() {
                     retry(puzzle, layout, board, run, "Screenshot failed ($errorCode)")
                 }
             })
-        }, 150)
+        }, wait)
     }
 
     private fun retry(puzzle: MatiksPuzzle, layout: ScreenLayout, board: String?, run: Int, reason: String) {
@@ -286,10 +294,17 @@ class MatiksAccessibilityService : AccessibilityService() {
         handler.post(blindStep)
     }
 
+    private fun stopBlind() {
+        blindShots = -1
+        handler.removeCallbacks(blindStep)
+    }
+
     private val blindStep: Runnable = object : Runnable {
         override fun run() {
+            if (blindShots < 0) return
             if (blindShots >= BLIND_SHOTS) { blindShots = -1; return }
             blindShots++
+            lastShotAt = SystemClock.uptimeMillis()
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
                     if (worker.isShutdown) return result.hardwareBuffer.close()
@@ -316,7 +331,8 @@ class MatiksAccessibilityService : AccessibilityService() {
             })
         }
 
-        fun next() { if (!worker.isShutdown) handler.postDelayed(this, BLIND_INTERVAL_MS) }
+        // Stopped (a capture took over) or shut down: no more shots.
+        fun next() { if (blindShots >= 0 && !worker.isShutdown) handler.postDelayed(this, BLIND_INTERVAL_MS) }
     }
 
     private fun toPixels(result: ScreenshotResult): PixelImage? {
@@ -370,6 +386,7 @@ class MatiksAccessibilityService : AccessibilityService() {
 
         overlay.setVisible(false)
         handler.postDelayed({
+            lastShotAt = SystemClock.uptimeMillis()
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
                     overlay.setVisible(true)
