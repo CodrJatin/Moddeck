@@ -2,8 +2,21 @@ package dev.toolkit.ui
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -103,12 +116,18 @@ fun ToolsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, nav
                     onAction = { open(first, nav) },
                 )
             }
+        } else if (q.isEmpty()) {
+            item {
+                AllClear(enabled, onOpen = { open(it, nav) }, modifier = Modifier.padding(top = 20.dp).riseIn("tools", 2))
+            }
         }
         Feature.Category.entries.forEach { category ->
             val inCategory = shown.filter { it.category == category }
             if (inCategory.isEmpty()) return@forEach
             val n = i++
-            item(key = "label:${category.name}") { SectionLabel(category.title, Modifier.riseIn("tools", n)) }
+            item(key = "label:${category.name}") {
+                SectionLabel(category.title, Modifier.riseIn("tools", n)) { Count(inCategory.size) }
+            }
             item(key = "group:${category.name}") {
                 Group(Modifier.riseIn("tools", n)) {
                     inCategory.forEachIndexed { index, feature ->
@@ -120,7 +139,7 @@ fun ToolsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, nav
         }
         if (off.isNotEmpty()) {
             val n = i++
-            item(key = "label:off") { SectionLabel("Turned off", Modifier.riseIn("tools", n)) }
+            item(key = "label:off") { SectionLabel("Turned off", Modifier.riseIn("tools", n)) { Count(off.size) } }
             item(key = "group:off") {
                 Group(Modifier.riseIn("tools", n)) {
                     off.forEachIndexed { index, feature ->
@@ -158,6 +177,65 @@ fun ToolsScreen(refresh: Int, padding: PaddingValues, onChanged: () -> Unit, nav
         }
     }
 }
+
+/** How many tools the all-clear card shows before folding the rest into "+N". */
+private const val CHIPS = 6
+
+/**
+ * Shown in the banner's place when nothing needs a step: a green check, how many tools are
+ * on, and their icons (in their hues) as shortcuts to their pages.
+ */
+@Composable
+private fun AllClear(on: List<Feature>, onOpen: (Feature) -> Unit, modifier: Modifier = Modifier) {
+    val c = Moddeck.colors
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(c.surface)
+            .background(Brush.verticalGradient(listOf(c.success.copy(alpha = 0.12f), c.success.copy(alpha = 0.03f))))
+            .border(1.dp, c.success.copy(alpha = 0.32f), shape)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(c.success.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp), tint = c.success) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("All set", style = Moddeck.type.heading, color = c.text)
+                Hint(
+                    when (on.size) {
+                        0 -> "Nothing needs fixing · no tools on yet"
+                        1 -> "Nothing needs fixing · 1 tool on"
+                        else -> "Nothing needs fixing · ${on.size} tools on"
+                    },
+                )
+            }
+        }
+        if (on.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                on.take(CHIPS).forEach { feature ->
+                    IconTile(
+                        feature.icon, feature.hue, on = true, size = 36.dp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(11.dp))
+                            .clickable(onClickLabel = "Open ${feature.title}") { onOpen(feature) }
+                            .semantics { contentDescription = feature.title },
+                    )
+                }
+                if (on.size > CHIPS) Pill("+${on.size - CHIPS}")
+            }
+        }
+    }
+}
+
+/** The number of tools in a section, beside its label. */
+@Composable
+private fun Count(n: Int) = Text(n.toString(), style = Moddeck.type.mono, color = Moddeck.colors.textMuted)
 
 /** A tool's page, or Quick access for the edge panel, which has no page of its own. */
 private fun open(feature: Feature, nav: Nav) =

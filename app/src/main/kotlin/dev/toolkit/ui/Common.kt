@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -216,15 +217,22 @@ fun GroupDivider(inset: Dp = 16.dp) =
 
 // ---- Icons ----
 
-/** A feature's icon on a `raised` tile. The glyph takes the tool's hue only while it's on. */
+/**
+ * A feature's icon on a `raised` tile. While it's on, the glyph takes the tool's hue and the
+ * tile a 12% wash of it.
+ */
 @Composable
 fun IconTile(@DrawableRes icon: Int, hue: ToolHue? = null, on: Boolean = false, size: Dp = 42.dp, modifier: Modifier = Modifier) {
     val c = Moddeck.colors
+    val lit = on && hue != null
     val tint by animateColorAsState(
-        if (on && hue != null) hue.color(c.dark) else if (on) c.text else c.textMuted, fadeSpec(), label = "glyph",
+        if (lit) hue!!.color(c.dark) else if (on) c.text else c.textMuted, fadeSpec(), label = "glyph",
+    )
+    val wash by animateColorAsState(
+        if (lit) hue!!.color(c.dark).copy(alpha = 0.12f).compositeOver(c.raised) else c.raised, fadeSpec(), label = "tile",
     )
     Box(
-        modifier.size(size).clip(RoundedCornerShape(size * 0.31f)).background(c.raised),
+        modifier.size(size).clip(RoundedCornerShape(size * 0.31f)).background(wash),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(icon), null, Modifier.size(size * 0.52f), tint = tint)

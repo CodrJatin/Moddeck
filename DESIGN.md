@@ -42,6 +42,7 @@ use the theme tokens.
 | `accentText` | `#8AA6FF` | `#2F5BDB` | Links and text buttons |
 | `accentTint` | accent 16% | accent 12% | Selected row or option background |
 | `warning` | `#F2B84B` | `#B7791F` | Needs setup |
+| `success` | `#5CD68A` | `#1E8A4C` | All clear: only the Tools all-clear card |
 | `error` | `#FF6B6B` (text `#FF8A8A`) | `#D23B3B` | Failed, unsupported |
 
 ### Accent budget
@@ -68,8 +69,9 @@ using the accent as decoration.
 Each feature has one hue, declared on the `Feature` (e.g. `override val hue = ToolHue.Violet`).
 The hue is the tool's **identity, never its interaction**:
 
-- On the Tools list and in Quick access: the icon glyph only, and only while the tool is on.
-  The tile behind it stays `raised`; the status line stays `textMuted`. Off = `textMuted` glyph.
+- On the Tools list and in Quick access: the icon glyph, and a 12% wash of the hue over the
+  `raised` tile, only while the tool is on (both fade on change). The status line stays
+  `textMuted`. Off = `textMuted` glyph on a plain `raised` tile.
 - On the tool's own page: the hero icon (glyph on a 14% tint of the hue). Nowhere else on
   the page: its controls use the monochrome controls and the accent like any other screen.
 - Never in the edge panel, never on text, never on switches or buttons.
@@ -86,7 +88,7 @@ The hue is the tool's **identity, never its interaction**:
 | Orchid | `#D58CFF` | free |
 
 New tools take the next free hue. All hues sit at the same lightness so none shouts.
-Hues stay clear of cobalt (accent), amber (warning) and red (error): don't add one that
+Hues stay clear of cobalt (accent), amber (warning), green (success) and red (error): don't add one that
 could be mistaken for those. Light theme uses each hue darkened to pass 3:1 on `raised`.
 
 ### Edge panel and overlays
@@ -158,8 +160,8 @@ Three tabs in a bottom bar docked to the screen edge: **Tools**, **Quick access*
   inside one of the three.
 
 - **Tools:** title row, a warning banner if any tool needs setup (the edge panel included;
-  its *Fix* goes to Quick access), then the tools that are on, grouped by category, then a
-  *Turned off* group. A row's switch is always **the thing the tool controls** (Developer
+  its *Fix* goes to Quick access) or else the all-clear card, then the tools that are on, grouped by category, then a
+  *Turned off* group. Each section label shows its count in mono on the right. A row's switch is always **the thing the tool controls** (Developer
   options shown, Private DNS on), never whether the tool is on in Moddeck; tools without such
   a thing show their status and a chevron. Search appears only from 9 tools; it filters live
   and has an empty state.
@@ -203,6 +205,7 @@ The tokens and components live in code; use them rather than raw Material compon
 | Slider | Accent fill, white thumb, value in mono on the right of its label. |
 | Buttons | Primary (white), secondary (outline `control`), text (accentText), destructive (red outline). |
 | Banner | Warning or error only. Icon, one line title, one line detail, one action. |
+| All-clear card | Tools tab only, in the banner's place when nothing needs a step (hidden while searching). `surface` card under a `success` wash (12% → 3% top to bottom), `success` border at 32%, 22 dp radius. Green check in a 40 dp circle, "All set", and "Nothing needs fixing · N tools on". Below, up to 6 lit 36 dp icon tiles of the tools that are on, each opening its page; more fold into a "+N" pill. |
 | Setup steps | Numbered, vertical line between steps, progress bar in accent, done = accent check. |
 | Setup method | When a step can be done more than one way, the easiest is the primary button and the rest hide behind one text button ("Use a computer instead"). |
 | Sub-steps | Inside an open setup step, instructions done elsewhere are a short numbered list: `textMuted` number, `body` text. One secondary button opens the right system screen; *Stop* is a text button. |
