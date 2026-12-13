@@ -5,11 +5,12 @@
 **Small, trustworthy power tools for your Android phone.**
 
 Quick Settings tiles and an edge panel for the system switches Android hides away, plus a
-puzzle solver and private WhatsApp summaries. The code is public, there are no trackers, and it
-collects nothing.
+puzzle solver and private WhatsApp summaries. It's open source, has no trackers, and collects
+nothing.
 
 [![Latest release](https://img.shields.io/github/v/release/CodrJatin/Moddeck?label=download&color=4f7cff)](https://github.com/CodrJatin/Moddeck/releases/latest)
 ![arm64](https://img.shields.io/badge/arch-arm64-lightgrey)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <img src="docs/screenshots/tools.png" width="250" alt="The Tools screen with every tool switched on and set up">&nbsp;&nbsp;
 <img src="docs/screenshots/private-dns.png" width="250" alt="The Private DNS page with its list of servers">&nbsp;&nbsp;
@@ -207,3 +208,8 @@ to add a new tool.
   [Conscrypt](https://github.com/google/conscrypt) (Apache 2.0) and BouncyCastle (MIT) for
   on-phone pairing
 - [SCOWL](http://wordlist.aspell.net/) for the Wend solver's word list
+
+## License
+
+Moddeck is released under the [MIT License](LICENSE). The libraries above keep their own
+licences.
