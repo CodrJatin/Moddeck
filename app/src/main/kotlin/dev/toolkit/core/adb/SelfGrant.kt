@@ -11,9 +11,12 @@ import dev.toolkit.core.requirements.SecureSettingsPermission
 import dev.toolkit.core.system.Network
 import dev.toolkit.core.system.SecureSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -75,6 +78,8 @@ object SelfGrant {
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
     private val running = Mutex()
+    /** The ADB connection in use, so the timeout can close it: blocked socket reads ignore interrupts. */
+    @Volatile private var activeAdb: LocalAdb? = null
 
     fun isXiaomi() = PairingLogic.isXiaomi(Build.MANUFACTURER, Build.BRAND)
 
@@ -108,9 +113,19 @@ object SelfGrant {
     suspend fun submitCode(context: Context, rawCode: CharSequence?) {
         if (!running.tryLock()) return
         try {
-            val result = withTimeoutOrNull(TOTAL_TIMEOUT_MS) { grant(context, rawCode) }
-                ?: State.Failed(Problem.TimedOut)
-            finish(context, result)
+            val result = coroutineScope {
+                // withTimeoutOrNull alone can't stop a read stuck on the socket; closing it can.
+                val watchdog = launch {
+                    delay(TOTAL_TIMEOUT_MS)
+                    runCatching { activeAdb?.close() }
+                }
+                val outcome = withTimeoutOrNull(TOTAL_TIMEOUT_MS) { grant(context, rawCode) }
+                    ?: State.Failed(Problem.TimedOut)
+                watchdog.cancel()
+                outcome
+            }
+            // What counts is whether Android now lists the permission, not how the talk with adbd ended.
+            finish(context, if (SecureSettingsPermission.isMet(context)) State.Done else result)
         } finally {
             running.unlock()
         }
@@ -144,6 +159,7 @@ object SelfGrant {
             ?: return State.Failed(Problem.PairingNotFound)
 
         val adb = runInterruptible(Dispatchers.IO) { LocalAdb(AdbKeys.generate()) }
+        activeAdb = adb
         try {
             try {
                 runInterruptible(Dispatchers.IO) { adb.pair(LocalAdb.HOST, pairingPort, code) }
@@ -169,7 +185,9 @@ object SelfGrant {
 
             progress(context, Step.Granting)
             val output = try {
-                runInterruptible(Dispatchers.IO) { adb.shell(PairingLogic.grantCommand(context.packageName)) }
+                runInterruptible(Dispatchers.IO) {
+                    adb.shell(PairingLogic.grantCommand(context.packageName), PairingLogic::isGrantOutputComplete)
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "pm grant failed", e)
                 return State.Failed(Problem.GrantFailed, e.message)
@@ -183,6 +201,7 @@ object SelfGrant {
             }
         } finally {
             // Disconnects and destroys the in-memory key. Nothing was written to disk.
+            activeAdb = null
             runCatching { adb.close() }
         }
     }

@@ -21,10 +21,23 @@ class LocalAdb(private val keys: AdbKeys) : AbsAdbConnectionManager() {
     override fun getCertificate(): Certificate = keys.certificate
     override fun getDeviceName(): String = "Moddeck"
 
-    /** Runs [command] in adb shell and returns what it printed (stdout and stderr together). */
-    fun shell(command: String): String =
+    /**
+     * Runs [command] in adb shell and returns what it printed (stdout and stderr together).
+     * Reads until the stream ends or [isComplete] says the output is all there, whichever is
+     * first: adbd doesn't always end the stream after the command exits.
+     */
+    fun shell(command: String, isComplete: (String) -> Boolean = { false }): String =
         openStream("shell:$command").use { stream ->
-            stream.openInputStream().readBytes().decodeToString()
+            val input = stream.openInputStream()
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                out.write(buffer, 0, n)
+                if (isComplete(out.toString(Charsets.UTF_8.name()))) break
+            }
+            out.toString(Charsets.UTF_8.name())
         }
 
     companion object {

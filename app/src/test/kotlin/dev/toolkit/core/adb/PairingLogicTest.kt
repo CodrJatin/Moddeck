@@ -72,6 +72,14 @@ class PairingLogicTest {
         assertFalse(PairingLogic.isXiaomi("Google", "google"))
     }
 
+    @Test fun grantOutputCompleteOnceExitLineEnds() {
+        assertFalse(PairingLogic.isGrantOutputComplete(""))
+        assertFalse(PairingLogic.isGrantOutputComplete("moddeck-exit:"))
+        assertFalse(PairingLogic.isGrantOutputComplete("moddeck-exit:25"))
+        assertTrue(PairingLogic.isGrantOutputComplete("moddeck-exit:0\n"))
+        assertTrue(PairingLogic.isGrantOutputComplete("Exception occurred\r\nmoddeck-exit:255\r\n"))
+    }
+
     @Test fun pairingErrors() {
         assertEquals(
             PairingError.WrongCode,

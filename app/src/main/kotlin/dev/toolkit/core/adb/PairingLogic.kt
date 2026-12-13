@@ -32,6 +32,14 @@ object PairingLogic {
     fun grantCommand(packageName: String) =
         "pm grant $packageName android.permission.WRITE_SECURE_SETTINGS; echo $EXIT_MARKER\$?"
 
+    /**
+     * Whether [output] already holds the whole grant result: the exit marker line with its
+     * code and a line end. adbd doesn't always close the shell stream afterwards, so reading
+     * stops here instead of waiting for the end of the stream.
+     */
+    fun isGrantOutputComplete(output: String): Boolean =
+        Regex("${Regex.escape(EXIT_MARKER)}\\d+\\r?\\n").containsMatchIn(output)
+
     sealed interface GrantOutcome {
         data object Granted : GrantOutcome
         /** Xiaomi blocks permission grants from ADB until "USB debugging (Security settings)" is on. */
