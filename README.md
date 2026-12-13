@@ -20,7 +20,7 @@ screen structure is only used to tell which puzzle is open (its title) and where
 is. To add a puzzle, implement `MatiksPuzzle` under `features/matiks/puzzles/<name>/` and list
 it in `MatiksPuzzles.all`. Put a board screenshot in `app/src/test/resources/matiks/` and
 test the reader against it. The panel's **Dump** button saves the screen structure and a
-screenshot to `/sdcard/Android/data/dev.toolkit/files/matiks/` for studying a new puzzle.
+screenshot to `/sdcard/Android/data/dev.moddeck/files/matiks/` for studying a new puzzle.
 
 Wend reads its letters from the screen text rather than pixels, and checks words against a
 bundled English word list (`app/src/main/assets/wend/words.txt`, built from
@@ -87,7 +87,7 @@ whole chat in one request (no parts) and writes much better summaries, much fast
 messages read are sent to Google. On the free tier Google may use them to improve its models.
 
 In debug builds, `adb shell setprop debug.toolkit.whatsapp_dump N` (a new N each time) saves the screen structure to
-`/sdcard/Android/data/dev.toolkit/files/whatsapp/`.
+`/sdcard/Android/data/dev.moddeck/files/whatsapp/`.
 
 Ground rules the app keeps:
 
@@ -153,7 +153,7 @@ its list of paired devices; you can forget it there.
 **From a computer.** Still offered under **Use a computer instead**:
 
 ```powershell
-adb shell pm grant dev.toolkit android.permission.WRITE_SECURE_SETTINGS
+adb shell pm grant dev.moddeck android.permission.WRITE_SECURE_SETTINGS
 ```
 
 On Xiaomi, Redmi and POCO phones, first turn on **USB debugging (Security settings)** in

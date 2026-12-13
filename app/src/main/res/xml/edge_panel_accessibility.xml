@@ -10,4 +10,4 @@
     android:description="@string/edge_panel_service_description"
     android:isAccessibilityTool="false"
     android:notificationTimeout="1000"
-    android:packageNames="dev.toolkit" />
+    android:packageNames="dev.moddeck" />

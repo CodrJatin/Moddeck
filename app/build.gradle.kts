@@ -10,13 +10,15 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.toolkit"
+        // Permanent: Android treats a different applicationId as a different app. The code keeps
+        // its old dev.toolkit namespace, which users never see.
+        applicationId = "dev.moddeck"
         // Android 11: the first version with wireless debugging. Features that need a
         // newer version declare their own minSdk and are hidden on older phones.
         minSdk = 30
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
 
         // The summary model's native library is ~25 MB per ABI; phones this app is for are all arm64.
         ndk { abiFilters += "arm64-v8a" }
