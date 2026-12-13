@@ -68,6 +68,8 @@ Moddeck is built to be the kind of app you can trust with system access.
 3. If Google Play Protect shows a warning about an unrecognised app, tap **More details →
    Install anyway**. Moddeck isn't distributed through the Play Store, so Play Protect
    doesn't know it.
+4. If Play Protect says **App blocked to protect your device** with no way to install, see
+   [Troubleshooting](#troubleshooting).
 
 > **Verify your download (optional).** Every release is signed with the same key. Its
 > SHA-256 certificate fingerprint is
@@ -160,6 +162,21 @@ permission are kept. Moddeck doesn't check for updates by itself; to get notifie
 Uninstalling Moddeck removes the permission, so you'd repeat step 1 after reinstalling.
 
 ## Troubleshooting
+
+<details>
+<summary><b>"App blocked to protect your device" when installing</b></summary>
+
+In some countries, including India, Google Play Protect blocks apps installed from a browser
+or file manager if they use accessibility services, which three Moddeck tools need. The
+dialog only offers **OK**, and may name the app `dev.toolkit.ToolkitApp` instead of Moddeck.
+Either:
+
+- **Pause Play Protect for the install.** In the Play Store, tap your profile picture →
+  **Play Protect** → ⚙ and turn off **Scan apps with Play Protect**. Install the APK, then
+  turn scanning back on.
+- **Install from a computer** with ADB, which Play Protect doesn't block:
+  `adb install Moddeck-x.y.z.apk`
+</details>
 
 <details>
 <summary><b>"Restricted setting" when turning on an accessibility service</b></summary>
