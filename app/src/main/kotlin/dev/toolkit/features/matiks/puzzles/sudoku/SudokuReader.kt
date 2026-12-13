@@ -55,6 +55,26 @@ object SudokuReader {
         return SudokuBoard(n, boxRows, boxCols, digits, rowLines, colLines)
     }
 
+    /**
+     * Whether something lies over the top row's cells, hiding digits: Matiks' "Feeling stuck?"
+     * bubble, which on boards reaching high up the screen (9×9) covers part of the first row.
+     * A cell is covered where its top border isn't green and its side lines only turn green
+     * further down than a sliver of the border.
+     */
+    fun topRowCovered(image: PixelImage, board: SudokuBoard): Boolean {
+        val top = board.rowLines[0]
+        val cell = board.rowLines[1] - top
+        for (i in 0 until board.n) {
+            val x0 = board.colLines[i]; val x1 = board.colLines[i + 1]
+            val border = (x0 + 4 until x1 - 4).count { x -> (top - 3..top + 3).any { y -> isGreen(image.pixel(x, y)) } }
+            if (border * 2 > x1 - x0 - 8) continue
+            // How far down the cell's left line is hidden.
+            val shown = (top until board.rowLines[1]).firstOrNull { y -> (x0 - 2..x0 + 2).any { x -> isGreen(image.pixel(x, y)) } } ?: board.rowLines[1]
+            if (shown - top > cell * 0.12f) return true
+        }
+        return false
+    }
+
     /** The digit's shape (see [Glyphs.signature]), or null for an empty cell. */
     fun signature(image: PixelImage, x0: Int, y0: Int, x1: Int, y1: Int): FloatArray? {
         val w = x1 - x0

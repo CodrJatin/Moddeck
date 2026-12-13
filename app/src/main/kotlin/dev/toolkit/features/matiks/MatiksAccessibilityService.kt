@@ -255,6 +255,7 @@ class MatiksAccessibilityService : AccessibilityService() {
                         val solution = runCatching { puzzle.solve(image, layout) }
                             .onFailure { Log.e(TAG, "solver crashed", it) }
                             .getOrNull()
+                        val problem = if (solution == null) runCatching { puzzle.problem(image, layout) }.getOrNull() else null
                         val took = System.currentTimeMillis() - started
                         handler.post {
                             if (run != captureRun) return@post
@@ -263,7 +264,7 @@ class MatiksAccessibilityService : AccessibilityService() {
                                 overlay.showSolution(solution, board)
                             } else {
                                 if (attempts >= puzzle.maxAttempts && puzzle.saveFailures) worker.execute { saveFailure(image, layout) }
-                                retry(puzzle, layout, board, run, "Couldn't read this board")
+                                retry(puzzle, layout, board, run, problem ?: "Couldn't read this board")
                             }
                         }
                     }

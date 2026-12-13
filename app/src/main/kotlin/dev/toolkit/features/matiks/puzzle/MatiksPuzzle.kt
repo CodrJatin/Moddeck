@@ -22,6 +22,12 @@ interface MatiksPuzzle {
     fun solve(screen: PixelImage, layout: ScreenLayout): PuzzleSolution?
 
     /**
+     * Why [solve] couldn't read this screen, when there's something the player can do about
+     * it (e.g. close a bubble covering the board); shown instead of a general failure.
+     */
+    fun problem(screen: PixelImage, layout: ScreenLayout): String? = null
+
+    /**
      * Whether the screen shows what's needed to solve, judging by its texts. Most boards
      * can be read any time; Flip's cards can only be read in the moment they're all face up.
      */

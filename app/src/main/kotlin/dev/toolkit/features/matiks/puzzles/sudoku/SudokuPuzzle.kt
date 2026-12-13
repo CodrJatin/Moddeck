@@ -12,8 +12,15 @@ object SudokuPuzzle : MatiksPuzzle {
 
     override fun solve(screen: PixelImage, layout: ScreenLayout): PuzzleSolution? {
         val board = SudokuReader.read(screen, layout.playTop, layout.playBottom) ?: return null
+        // A hidden given would be read as empty, and the answer could come out wrong.
+        if (SudokuReader.topRowCovered(screen, board)) return null
         val result = SudokuSolver.solve(board.n, board.boxRows, board.boxCols, board.digits) ?: return null
         return SudokuSolution(board, result)
+    }
+
+    override fun problem(screen: PixelImage, layout: ScreenLayout): String? {
+        val board = SudokuReader.read(screen, layout.playTop, layout.playBottom) ?: return null
+        return if (SudokuReader.topRowCovered(screen, board)) "Matiks' hint bubble covers the board. Tap the board to close it" else null
     }
 }
 
