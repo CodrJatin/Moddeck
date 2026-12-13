@@ -46,6 +46,19 @@ class SudokuTest {
         assertArrayEquals(six, board.digits)
     }
 
+    /**
+     * sudoku-6x6-selected-screen.png: Matiks' "Feeling stuck?" bubble hides the right half of
+     * the board's top border, and the selected cell (top left) is filled green.
+     */
+    @Test
+    fun readsBoardUnderHintBubble() {
+        val board = SudokuReader.read(screen("sudoku-6x6-selected-screen.png"), top = 232, bottom = 1585)
+        assertNotNull(board)
+        assertEquals(6, board!!.n)
+        assertArrayEquals(grid("600004", "314006", "400005", "062010", "003002", "200350"), board.digits)
+        assertNotNull(SudokuSolver.solve(6, 2, 3, board.digits))
+    }
+
     @Test
     fun solves9x9() {
         val started = System.nanoTime()

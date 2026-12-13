@@ -23,10 +23,19 @@ class SudokuBoard(
  */
 object SudokuReader {
     fun read(image: PixelImage, top: Int = 0, bottom: Int = image.height): SudokuBoard? {
-        // Horizontal grid lines: rows mostly green across the screen. The board is the first
+        // Horizontal grid lines: rows green across much of the screen. The board is the first
         // run of evenly spaced ones (the keypad further down has green outlines too).
-        val rowCandidates = GridLines.runs(top until bottom) { y -> (0 until image.width step 3).count { x -> isGreen(image.pixel(x, y)) } * 3 > image.width * 6 / 10 }
+        // Matiks' "Feeling stuck?" bubble can cover half the top border, so a line only needs
+        // to be green across 30% of the screen; only one line of the board may be that partial.
+        // (Faint lines missed entirely are filled in from the spacing.)
+        fun greenShare(y: Int) = (0 until image.width step 3).count { x -> isGreen(image.pixel(x, y)) } * 3f / image.width
+        val rowCandidates = GridLines.runs(top until bottom) { y -> greenShare(y) > 0.3f }
         val rowLines = GridLines.evenlySpaced(rowCandidates) { it in listOf(4, 6, 9) } ?: return null
+        val partial = rowLines.count { y ->
+            val share = (y - 3..y + 3).filter { it in top until bottom }.maxOf { greenShare(it) }
+            share > 0.3f && share <= 0.6f
+        }
+        if (partial > 1) return null
         val n = rowLines.size - 1
         val colLines = GridLines.runs(0 until image.width) { x ->
             (rowLines.first()..rowLines.last() step 3).count { y -> isGreen(image.pixel(x, y)) } * 3 > (rowLines.last() - rowLines.first()) * 6 / 10
