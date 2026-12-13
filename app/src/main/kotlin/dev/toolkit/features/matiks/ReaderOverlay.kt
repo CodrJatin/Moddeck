@@ -19,8 +19,12 @@ class ReaderOverlay(
 ) {
     /** Show solutions as soon as they're found; otherwise only after Solve is tapped. */
     private var autoSolve = MatiksFeature.isAutoSolve(context)
-    /** Solve was tapped for this board: show its solution once there is one. */
+    /** Solve was tapped: show the next solution found, once. */
     private var solveRequested = false
+    /** The board the current solution is for, when it can be told apart from others. */
+    private var currentBoard: String? = null
+    /** The board Solve revealed; its later solutions (Wend's found words) show too. */
+    private var revealedBoard: String? = null
 
     private val wm = context.getSystemService(WindowManager::class.java)
     private val layer = DrawLayer(context)
@@ -30,7 +34,7 @@ class ReaderOverlay(
         onSolve = {
             solveRequested = true
             // Solve on a board already showing its answer reads it again, in case it was misread.
-            if (layer.solution != null && !layer.revealed) reveal() else onRescan()
+            if (layer.solution != null && !layer.revealed) revealRequested() else onRescan()
         },
         onAutoSolve = { on -> MatiksFeature.setAutoSolve(context, on) },
         onDump = { onDump() },
@@ -42,7 +46,7 @@ class ReaderOverlay(
         autoSolve = on
         controls.setAutoSolve(on)
         if (on && layer.solution != null) reveal()
-        if (!on) { solveRequested = false; layer.revealed = false; layer.invalidate() }
+        if (!on) { forgetSolve(); layer.revealed = false; layer.invalidate() }
     }
 
     private val layerParams = WindowManager.LayoutParams(
@@ -109,9 +113,19 @@ class ReaderOverlay(
         if (now - hintMissingSince > 1_200) controls.hide()
     }
 
-    /** A different board is up: wait for Solve again unless solving automatically. */
-    fun newBoard() {
+    /** A different board is up, or none: wait for Solve again unless solving automatically. */
+    fun newBoard() = forgetSolve()
+
+    private fun forgetSolve() {
         solveRequested = false
+        revealedBoard = null
+    }
+
+    /** Shows the solution because Solve was tapped: for this board only. */
+    private fun revealRequested() {
+        solveRequested = false
+        revealedBoard = currentBoard
+        reveal()
     }
 
     private fun reveal() {
@@ -134,10 +148,18 @@ class ReaderOverlay(
 
     private var lastNodes: List<ReadNode> = emptyList()
 
-    fun showSolution(solution: PuzzleSolution) {
+    /**
+     * Shows [solution] if solving automatically or Solve asked for it. [board] names the board
+     * it's for; null when the screen doesn't say, so a Solve tap never carries over to it.
+     */
+    fun showSolution(solution: PuzzleSolution, board: String?) {
         solution.update(lastNodes)
         layer.solution = solution
-        if (autoSolve || solveRequested) reveal() else {
+        currentBoard = board
+        if (autoSolve) reveal()
+        else if (solveRequested) revealRequested()
+        else if (board != null && board == revealedBoard) reveal()
+        else {
             layer.revealed = false
             layer.invalidate()
             controls.setStatus("Solved · tap Solve to show")

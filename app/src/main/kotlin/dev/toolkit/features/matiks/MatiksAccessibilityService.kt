@@ -58,6 +58,8 @@ class MatiksAccessibilityService : AccessibilityService() {
     private var captureRun = 0
     /** Puzzle and level last seen, to tell a new board from a changed one (Wend's found words). */
     private var lastBoard: String? = null
+    /** The last [puzzleKey] seen; unlike it, kept through a rescan. */
+    private var lastKey: String? = null
 
     /** Watching an empty screen with screenshots; see [MatiksPuzzle.solveBlind]. */
     private var blindShots = -1
@@ -133,6 +135,10 @@ class MatiksAccessibilityService : AccessibilityService() {
             if (puzzleKey != null) {
                 puzzleKey = null
                 captureRun++
+                // Leaving the play screen ends any Solve request.
+                lastBoard = null
+                lastKey = null
+                overlay.newBoard()
                 overlay.clearSolution()
                 overlay.setStatus("Open a puzzle")
             }
@@ -153,10 +159,14 @@ class MatiksAccessibilityService : AccessibilityService() {
             nodes.filter { it.text.startsWith("Completed") }.joinToString(" ") { it.text }
         if (key == puzzleKey) return
         val board = puzzle.title + "|" + levelNodes.joinToString(" ") { it.text }
-        if (board != lastBoard) {
+        // Without a level counter there's no telling boards apart: treat every change as a new one.
+        val knownBoard = board.takeIf { levelNodes.isNotEmpty() }
+        // A rescan (Solve) reads the same key again; that's still the same board.
+        if (board != lastBoard || (knownBoard == null && key != lastKey)) {
             lastBoard = board
             overlay.newBoard()
         }
+        lastKey = key
         if (!puzzle.readyToCapture(nodes)) {
             // Keep checking; the key is only taken once the board can be read.
             if (waitingKey != key) {
@@ -173,14 +183,14 @@ class MatiksAccessibilityService : AccessibilityService() {
         if (early != null && early.first == puzzle.title && System.currentTimeMillis() - blindFoundAt < BLIND_KEEP_MS) {
             blindFound = null
             Log.d(TAG, "using early capture: ${early.second.summary}")
-            overlay.showSolution(early.second)
+            overlay.showSolution(early.second, knownBoard)
             return
         }
         overlay.clearSolution()
         overlay.setStatus("Reading ${puzzle.title.lowercase()}…")
         // Give the board's entry animation time to finish before capturing it.
         val run = ++captureRun
-        handler.postDelayed({ capture(puzzle, layout, run) }, puzzle.captureDelayMs)
+        handler.postDelayed({ capture(puzzle, layout, knownBoard, run) }, puzzle.captureDelayMs)
     }
 
     /**
@@ -217,7 +227,7 @@ class MatiksAccessibilityService : AccessibilityService() {
     }
 
     /** Screenshots the screen without the overlay on it, then solves it off the main thread. */
-    private fun capture(puzzle: MatiksPuzzle, layout: ScreenLayout, run: Int) {
+    private fun capture(puzzle: MatiksPuzzle, layout: ScreenLayout, board: String?, run: Int) {
         if (run != captureRun) return
         attempts++
         overlay.setCaptureMode(true)
@@ -229,7 +239,7 @@ class MatiksAccessibilityService : AccessibilityService() {
                     overlay.setCaptureMode(false)
                     val image = toPixels(result)
                     if (image == null) {
-                        retry(puzzle, layout, run, "Couldn't capture the screen")
+                        retry(puzzle, layout, board, run, "Couldn't capture the screen")
                         return
                     }
                     worker.execute {
@@ -242,10 +252,10 @@ class MatiksAccessibilityService : AccessibilityService() {
                             if (run != captureRun) return@post
                             if (solution != null) {
                                 Log.d(TAG, "solved in ${took}ms: ${solution.summary}")
-                                overlay.showSolution(solution)
+                                overlay.showSolution(solution, board)
                             } else {
                                 if (attempts >= puzzle.maxAttempts && puzzle.saveFailures) worker.execute { saveFailure(image, layout) }
-                                retry(puzzle, layout, run, "Couldn't read this board")
+                                retry(puzzle, layout, board, run, "Couldn't read this board")
                             }
                         }
                     }
@@ -253,17 +263,17 @@ class MatiksAccessibilityService : AccessibilityService() {
 
                 override fun onFailure(errorCode: Int) {
                     overlay.setCaptureMode(false)
-                    retry(puzzle, layout, run, "Screenshot failed ($errorCode)")
+                    retry(puzzle, layout, board, run, "Screenshot failed ($errorCode)")
                 }
             })
         }, 150)
     }
 
-    private fun retry(puzzle: MatiksPuzzle, layout: ScreenLayout, run: Int, reason: String) {
+    private fun retry(puzzle: MatiksPuzzle, layout: ScreenLayout, board: String?, run: Int, reason: String) {
         Log.w(TAG, "$reason (attempt $attempts)")
         if (attempts < puzzle.maxAttempts) {
             overlay.setStatus("$reason, retrying…")
-            handler.postDelayed({ capture(puzzle, layout, run) }, puzzle.retryDelayMs)
+            handler.postDelayed({ capture(puzzle, layout, board, run) }, puzzle.retryDelayMs)
         } else {
             overlay.setStatus("$reason. Tap Solve to try again.")
         }
