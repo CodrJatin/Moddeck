@@ -31,11 +31,11 @@ object SummarySettings {
 
     fun setGeminiReasoning(context: Context, reasoning: Reasoning) = prefs(context).edit { putString(KEY_GEMINI_REASONING, reasoning.name) }
 
-    /** What writes the summaries. */
+    /** What writes the summaries. Gemini until the user picks on-device. */
     enum class Engine { OnDevice, Gemini }
 
     fun engine(context: Context): Engine =
-        if (prefs(context).getString(KEY_ENGINE, null) == "gemini") Engine.Gemini else Engine.OnDevice
+        if (prefs(context).getString(KEY_ENGINE, null) == "local") Engine.OnDevice else Engine.Gemini
 
     fun setEngine(context: Context, engine: Engine) = prefs(context).edit {
         putString(KEY_ENGINE, if (engine == Engine.Gemini) "gemini" else "local")

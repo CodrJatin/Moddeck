@@ -36,7 +36,7 @@ nothing.
 | Tool | What it does |
 |---|---|
 | **Matiks solver** | Recognises the puzzle open in the Matiks app, solves it and draws the answer on top. Supports Pipes, Tango, Wend, Flow, Queens, Sudoku, Zip, Patches and Flip, at any grid size. |
-| **WhatsApp summaries** | In any chat, scroll to where you want to start and tap **Summarize**. Moddeck reads everything from there to the newest message, then summarises it or answers your questions about it. Summaries run privately on your phone with Google's Gemma model, or, if you choose, with Gemini using your own API key. |
+| **WhatsApp summaries** | In any chat, scroll to where you want to start and tap **Summarize**. Moddeck reads everything from there to the newest message, then summarises it or answers your questions about it. Summaries use Gemini with your own API key by default, or run privately on your phone with Google's Gemma model. |
 
 ## Privacy
 
