@@ -6,12 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.toolkit"
+    namespace = "dev.moddeck"
     compileSdk = 37
 
     defaultConfig {
-        // Permanent: Android treats a different applicationId as a different app. The code keeps
-        // its old dev.toolkit namespace, which users never see.
+        // Permanent: Android treats a different applicationId as a different app.
         applicationId = "dev.moddeck"
         // Android 11: the first version with wireless debugging. Features that need a
         // newer version declare their own minSdk and are hidden on older phones.

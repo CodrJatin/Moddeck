@@ -85,7 +85,7 @@ The hue is the tool's **identity, never its interaction**:
 | Coral | `#FF9966` | WhatsApp summaries |
 | Teal | `#4FD1B0` | Edge panel (its icon in Quick access) |
 | Sand | `#D9B88C` | free |
-| Orchid | `#D58CFF` | free |
+| Orchid | `#D58CFF` | Accessibility permission (edge panel row, in the studio) |
 
 New tools take the next free hue. All hues sit at the same lightness so none shouts.
 Hues stay clear of cobalt (accent), amber (warning), green (success) and red (error): don't add one that
@@ -160,7 +160,7 @@ Three tabs in a bottom bar docked to the screen edge: **Tools**, **Quick access*
   inside one of the three.
 
 - **Tools:** title row, a warning banner if any tool needs setup (the edge panel included;
-  its *Fix* goes to Quick access) or else the all-clear card, then the tools that are on, grouped by category, then a
+  its *Fix* goes to Quick access) or else the all-clear card, the *Accessibility* card, then the tools that are on, grouped by category, then a
   *Turned off* group. Each section label shows its count in mono on the right. A row's switch is always **the thing the tool controls** (Developer
   options shown, Private DNS on), never whether the tool is on in Moddeck; tools without such
   a thing show their status and a chevron. Search appears only from 9 tools; it filters live
@@ -168,6 +168,16 @@ Three tabs in a bottom bar docked to the screen edge: **Tools**, **Quick access*
 - **Quick access:** everything for reaching tools without opening the app: the edge panel
   (on/off, preview, Customize → panel studio) and Quick Settings tiles (Add / Added). New
   quick surfaces (home-screen shortcuts, widgets) go here.
+- **Accessibility permission** is one switch for all of Moddeck's accessibility services,
+  because Google Pay and banking apps refuse to pay while they're on. It sits on the Tools tab
+  under its own *Accessibility* label, between the banner and the tools (hidden while
+  searching), with a hint saying why it exists, the line about Accessibility settings when
+  Moddeck can't change system settings, and its tile's Add row. It's also a Quick Settings tile
+  (belongs to no tool, so it's always there; needs an unlock only to turn on) and the top row of
+  the edge panel. Turning it off from the panel removes the panel too, since the panel is one
+  of the services. Its icon is the Moddeck cards with the accessibility figure. Tools whose
+  service is off this way say "Paused", not "Needs 1 step". A new accessibility service is
+  covered automatically as long as it calls `AccessibilityPause.attach`/`detach`.
 - **Settings:** theme, motion, haptics, downloads and storage, privacy, about. No per-feature
   settings here; those live on the feature's page.
 

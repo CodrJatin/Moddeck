@@ -23,5 +23,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Toolkit"
+rootProject.name = "Moddeck"
 include(":app")

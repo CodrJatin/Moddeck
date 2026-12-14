@@ -14,9 +14,12 @@ Needs the Android SDK with platform 37 and JDK 17 or newer.
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-The application ID is `dev.moddeck`. The Kotlin code lives in the older `dev.toolkit`
-namespace, which users never see. Don't change the application ID: Android treats a new one
-as a different app, so existing installs couldn't update.
+The application ID and the Kotlin namespace are both `dev.moddeck`. Don't change the
+application ID: Android treats a new one as a different app, so existing installs couldn't
+update. Renaming a component class (a service, tile or activity) changes its system name too:
+Android forgets which of its accessibility services were on and drops its tiles from Quick
+Settings, so avoid it once shipped. `ModdeckApplication` moves the accessibility services over
+from the old `dev.toolkit` names when it can.
 
 Compose is pinned to BOM `2026.09.00`. Newer versions need `compileSdk` 37.1; install that
 platform in the SDK Manager before upgrading.
@@ -47,9 +50,9 @@ examples, comments, test data and screenshots. The repo is public.
 ## Project structure
 
 ```
-app/src/main/kotlin/dev/toolkit/
+app/src/main/kotlin/dev/moddeck/
 ├── FeatureRegistry.kt         ← the list of all tools (add yours here)
-├── ToolkitApp.kt
+├── ModdeckApplication.kt
 ├── core/                      ← shared by every tool; no tool-specific code
 │   ├── Feature.kt             ← what a tool is
 │   ├── Requirement.kt         ← a one-time setup step (e.g. a permission)
@@ -176,7 +179,7 @@ With Gemini, **Check key** lists the models the key can use and picks the newest
 Gemini gets the whole chat in one request, and Moddeck falls back to other models when one
 is used up for the day.
 
-In debug builds, `adb shell setprop debug.toolkit.whatsapp_dump N` (a new N each time) saves
+In debug builds, `adb shell setprop debug.moddeck.whatsapp_dump N` (a new N each time) saves
 the screen structure to `/sdcard/Android/data/dev.moddeck/files/whatsapp/`.
 
 ## Notes

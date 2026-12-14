@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Toolkit" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/toolkit_background</item>
+    <style name="Theme.Moddeck" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/moddeck_background</item>
     </style>
-    <style name="Theme.Toolkit.Dialog" parent="android:Theme.Material.Dialog.NoActionBar">
+    <style name="Theme.Moddeck.Dialog" parent="android:Theme.Material.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowMinWidthMajor">90%</item>
         <item name="android:windowMinWidthMinor">90%</item>

@@ -42,13 +42,13 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 
     <application
-        android:name=".ToolkitApp"
+        android:name=".ModdeckApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Toolkit">
+        android:theme="@style/Theme.Moddeck">
 
         <activity
             android:name=".ui.MainActivity"
@@ -75,6 +75,24 @@
         <receiver
             android:name=".core.adb.PairingCodeReceiver"
             android:exported="false" />
+
+        <!--
+            Accessibility permission: turns all of Moddeck's accessibility services off so Google Pay and
+            banking apps let you pay. Part of no tool, so it's always there.
+        -->
+        <service
+            android:name=".core.pause.AccessibilityTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_accessibility"
+            android:label="@string/tile_accessibility"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
 
         <!-- ===== Feature: Private DNS ===== -->
         <service
@@ -173,7 +191,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""
-            android:theme="@style/Theme.Toolkit.Dialog"
+            android:theme="@style/Theme.Moddeck.Dialog"
             android:windowSoftInputMode="adjustResize" />
         <service
             android:name=".features.whatsapp.WhatsAppReaderService"

@@ -168,7 +168,8 @@ Uninstalling Moddeck removes the permission, so you'd repeat step 1 after reinst
 
 In some countries, including India, Google Play Protect blocks apps installed from a browser
 or file manager if they use accessibility services, which three Moddeck tools need. The
-dialog only offers **OK**, and may name the app `dev.toolkit.ToolkitApp` instead of Moddeck.
+dialog only offers **OK**, and may name the app by its code name (`dev.moddeck.ModdeckApplication`, or
+`dev.toolkit.ToolkitApp` in 1.0.1 and older) instead of Moddeck.
 Either:
 
 - **Pause Play Protect for the install.** In the Play Store, tap your profile picture →
@@ -176,6 +177,19 @@ Either:
   turn scanning back on.
 - **Install from a computer** with ADB, which Play Protect doesn't block:
   `adb install Moddeck-x.y.z.apk`
+</details>
+
+<details>
+<summary><b>Google Pay or a banking app won't let you pay</b></summary>
+
+Google Pay and many banking and UPI apps block payments while an app installed outside the
+Play Store has an accessibility service on. Before paying, turn off **Accessibility
+permission** at the top of the Tools tab, from its Quick Settings tile or from the top of the
+edge panel. It turns off every Moddeck service; turn it back on when you're done. If the app
+still refuses, close it fully and reopen it.
+
+Turning it back on is one tap if Moddeck can change system settings (step 1 of Setup).
+Otherwise it opens Accessibility settings, where you switch the services on yourself.
 </details>
 
 <details>
